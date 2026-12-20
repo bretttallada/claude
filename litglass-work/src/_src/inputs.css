@@ -1,0 +1,179 @@
+/* Lit Glass — Forms: TextField, Textarea, Select, Checkbox, Radio, SegmentedControl, NumberStepper.
+   Plain look by default (off a stage); on a lit stage every [data-lit] part is drawn as glass by the engine
+   and these rules only set type, layout and state colours. Behaviour: _src/inputs.js. */
+.lg-root {
+  --lg-placeholder: var(--faint);
+  --lg-field-fill: var(--muted);
+  --lg-field-edge: var(--border-strong);
+}
+/* Text that sits on the bare light (helpers, legends, descriptions): in light mode saturated light can darken the ground a lot,
+   so small text there takes full lit-text; in dark mode the scrim protects it and it can be muted. */
+.lg-stage[data-light] { --lg-placeholder: #55565e; --lg-danger-lit: #731230; --lg-aside: var(--lit-text); }
+/* Spectrum light on a light ground can lay magenta under helper text: error text goes a step deeper there. (theme pass) */
+.lg-stage[data-light][data-light-mode="spectrum"] { --lg-danger-lit: #5e0e27; }
+[data-theme="dark"] .lg-stage[data-light], .lg-stage[data-light].is-night { --lg-placeholder: #b3b5be; --lg-danger-lit: #ffb0c3; --lg-aside: #eff1f5; }
+[data-theme="dark"] .lg-stage[data-light][data-light-mode="spectrum"], .lg-stage[data-light][data-light-mode="spectrum"].is-night { --lg-danger-lit: #ffb0c3; }
+
+/* ---------- Text field ---------- */
+.lg-tf { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.lg-tf-label { justify-self: start; font: 500 13px/1.4 var(--font-sans); color: var(--foreground); }
+.lg-tf-help { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.4 var(--font-sans); color: var(--muted-foreground); }
+.lg-tf-help svg { width: 14px; height: 14px; flex: none; }
+.lg-tf-help.is-error { color: var(--danger); font-weight: 500; }
+.lg-field {
+  position: relative; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  height: var(--control-md); padding: 0 6px 0 16px; border-radius: var(--radius-pill);
+  background: var(--lg-field-fill); box-shadow: inset 0 0 0 1px var(--lg-field-edge);
+  color: var(--foreground); cursor: text;
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+.lg-field.has-icon { padding-left: 12px; }
+.lg-field > svg { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); pointer-events: none; }
+.lg-field input, .lg-field textarea {
+  flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; background: none;
+  font: 500 14px/1.5 var(--font-sans); color: inherit; text-shadow: inherit; caret-color: var(--ring);
+}
+.lg-field input { height: 100%; padding-right: 10px; }
+.lg-field input::placeholder, .lg-field textarea::placeholder { color: var(--lg-placeholder); opacity: 1; font-weight: 400; }
+.lg-field input[type="search"] { -webkit-appearance: none; appearance: none; }
+.lg-field input[type="search"]::-webkit-search-cancel-button, .lg-field input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.lg-field:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lg-field.is-invalid { --lg-field-edge: var(--danger); }
+.lg-field.is-disabled { cursor: not-allowed; }
+.lg-field.is-disabled input, .lg-field.is-disabled textarea, .lg-field.is-disabled > svg { opacity: .5; cursor: not-allowed; }
+.lg-tf.is-disabled .lg-tf-label, .lg-tf.is-disabled .lg-tf-help { opacity: .55; }
+.lg-field-clear {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 0; padding: 0; border: 0;
+  border-radius: var(--radius-pill); background: none; color: var(--muted-foreground); cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+}
+.lg-field-clear svg { width: 14px; height: 14px; }
+@media (hover: hover) and (pointer: fine) { .lg-field-clear:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
+.lg-field-clear:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+.lg-field:not(.has-value) .lg-field-clear { visibility: hidden; }
+
+/* ---------- Textarea (a multi-line field) ---------- */
+.lg-field.is-multi { height: auto; align-items: stretch; padding: 12px 16px 30px; border-radius: 20px; }
+.lg-field.is-multi textarea { display: block; resize: none; overflow-y: hidden; min-height: 42px; }
+.lg-field-count {
+  position: absolute; right: 16px; bottom: 9px; font: 500 11px/1 var(--font-sans); letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; color: var(--muted-foreground); pointer-events: none;
+}
+.lg-field.is-invalid .lg-field-count { color: var(--danger); }
+
+/* ---------- Select ---------- */
+.lg-select { position: relative; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lg-select.is-open { z-index: 3; }
+.lg-select-trigger {
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%;
+  height: var(--control-md); padding: 0 12px 0 16px; border: 0; border-radius: var(--radius-pill);
+  background: var(--lg-field-fill); box-shadow: inset 0 0 0 1px var(--lg-field-edge);
+  font: 500 14px/1 var(--font-sans); color: var(--foreground); text-align: left; cursor: pointer;
+}
+.lg-select-trigger > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-select-trigger svg { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); transition: rotate var(--duration-base) var(--ease-out); }
+.lg-select-trigger[aria-expanded="true"] svg { rotate: 180deg; }
+.lg-select-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lg-select-trigger:disabled { cursor: not-allowed; }
+.lg-select-trigger:disabled > * { opacity: .5; }
+.lg-listbox {
+  position: absolute; left: 0; top: calc(100% + 8px); min-width: 100%; box-sizing: border-box; margin: 0; padding: 6px;
+  list-style: none; border-radius: var(--radius-2xl); background: var(--glass-card-fill); box-shadow: var(--glass-float);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(150%); backdrop-filter: blur(var(--blur-md)) saturate(150%);
+  outline: none; transform-origin: 50% 0; touch-action: none;
+}
+.lg-listbox[hidden] { display: none; }
+.lg-listbox:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lg-option {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px 0 12px;
+  border-radius: 10px; font: 400 14px/1 var(--font-sans); color: var(--foreground); cursor: pointer; user-select: none; -webkit-user-select: none; white-space: nowrap;
+}
+.lg-option > span:first-child { flex: 1; }
+.lg-option-meta { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.lg-option svg { width: 16px; height: 16px; flex: none; visibility: hidden; }
+.lg-option[aria-selected="true"] { font-weight: 500; }
+.lg-option[aria-selected="true"] svg { visibility: visible; }
+.lg-option[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.lg-listbox-lens {
+  position: absolute; z-index: 0; left: 6px; right: 6px; top: 0; height: 36px; border-radius: 10px;
+  background: var(--muted); pointer-events: none; will-change: transform;
+}
+
+/* ---------- Checkbox ---------- */
+.lg-check { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; -webkit-user-select: none;
+  font: 400 14px/1.4 var(--font-sans); color: var(--foreground); }
+.lg-check > input, .lg-radio-input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.lg-check-box, .lg-radio-dot {
+  position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px;
+  background: var(--lg-field-fill); box-shadow: inset 0 0 0 1px var(--lg-field-edge); pointer-events: none;
+}
+.lg-check-fill, .lg-radio-fill { position: absolute; inset: 3px; border-radius: 4px; background: var(--brand-strong); transform: scale(0); will-change: transform; }
+.lg-check-box svg { position: relative; width: 14px; height: 14px; color: #fff; overflow: visible; }
+.lg-check-box svg path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset var(--duration-base) var(--ease-out) 60ms; }
+.lg-check.is-checked .lg-check-tick, .lg-check.is-mixed .lg-check-dash { stroke-dashoffset: 0; }
+.lg-check > input:focus-visible ~ .lg-check-box, .lg-radio:focus-visible .lg-radio-dot { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lg-check.is-disabled, .lg-radio[aria-disabled="true"] { cursor: not-allowed; }
+.lg-check.is-disabled > :not(input), .lg-radio[aria-disabled="true"] > * { opacity: .5; }
+.lg-check-group, .lg-radio-group { display: grid; gap: 12px; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.lg-check-group .lg-check-group, .lg-check-sub { padding-left: 32px; display: grid; gap: 12px; }
+.lg-legend { padding: 0; margin: 0 0 12px; justify-self: start; font: 500 12px/1.4 var(--font-sans); letter-spacing: .02em; color: var(--muted-foreground); }
+
+/* ---------- Radio ---------- */
+.lg-radio { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; outline: none; user-select: none; -webkit-user-select: none;
+  font: 400 14px/1.4 var(--font-sans); color: var(--foreground); }
+.lg-radio-dot { border-radius: var(--radius-pill); }
+.lg-radio-fill { border-radius: var(--radius-pill); display: grid; place-items: center; }
+.lg-radio-fill::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.lg-radio-text { display: grid; gap: 1px; padding-top: 1px; }
+.lg-radio-text small { font: 400 12px/1.4 var(--font-sans); color: var(--muted-foreground); }
+.lg-radio-group.is-row { grid-auto-flow: column; justify-content: start; gap: 20px; }
+.lg-radio-group.is-row .lg-radio { align-items: center; }
+.lg-radio-group.is-row .lg-radio-text { padding-top: 0; }
+
+/* ---------- Segmented control: a compact tabs-like lens for 2–4 choices in a form ---------- */
+.lg-seg { position: relative; display: inline-flex; justify-self: start; box-sizing: border-box; height: var(--control-sm); padding: 3px;
+  border-radius: var(--radius-pill); background: var(--muted); touch-action: none; user-select: none; -webkit-user-select: none; }
+.lg-seg > button { position: relative; z-index: 1; flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 100%; min-width: 0; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; cursor: pointer; white-space: nowrap;
+  font: 500 12px/1 var(--font-sans); color: var(--muted-foreground); }
+.lg-seg > button svg { width: 16px; height: 16px; }
+.lg-seg.is-icons > button { padding: 0 12px; }
+.lg-seg > button[aria-checked="true"] { color: var(--foreground); }
+.lg-seg > button:focus-visible { outline: 2px solid var(--ring); outline-offset: -1px; }
+.lg-seg > button:disabled { opacity: .45; cursor: not-allowed; }
+.lg-seg-lens { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: var(--radius-pill);
+  background: var(--surface); box-shadow: 0 1px 2px #0000001a, 0 0 0 0.5px #0000000d; pointer-events: none; will-change: transform, width; }
+.lg-seg-row { display: grid; gap: 6px; align-content: start; justify-items: start; }
+
+/* ---------- Number stepper ---------- */
+.lg-stepper { display: inline-flex; align-items: center; gap: 8px; }
+.lg-stepper .lg-btn[aria-disabled="true"] { cursor: not-allowed; }
+.lg-stepper .lg-btn[aria-disabled="true"] svg { opacity: .4; }
+.lg-stepper-value { display: grid; place-items: center; box-sizing: border-box; width: 72px; height: var(--control-md); padding: 0 8px; border-radius: var(--radius-pill);
+  background: var(--lg-field-fill); box-shadow: inset 0 0 0 1px var(--lg-field-edge); overflow: hidden; }
+.lg-stepper-value input { width: 100%; padding: 0; margin: 0; border: 0; outline: 0; background: none; text-align: center;
+  font: 500 16px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: inherit; text-shadow: inherit; caret-color: var(--ring); will-change: transform; }
+.lg-stepper-value:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* ---------- On a lit stage: the engine draws the glass; text takes the lit tokens ---------- */
+.lg-stage[data-light] .lg-tf-label, .lg-stage[data-light] .lg-field, .lg-stage[data-light] .lg-select-trigger,
+.lg-stage[data-light] .lg-option, .lg-stage[data-light] .lg-check, .lg-stage[data-light] .lg-radio,
+.lg-stage[data-light] .lg-seg > button[aria-checked="true"], .lg-stage[data-light] .lg-seg > button.is-under { color: var(--lit-text); }
+.lg-stage[data-light] .lg-field > svg, .lg-stage[data-light] .lg-field-clear,
+.lg-stage[data-light] .lg-field-count, .lg-stage[data-light] .lg-select-trigger svg, .lg-stage[data-light] .lg-option-meta,
+.lg-stage[data-light] .lg-seg > button,
+.lg-stage[data-light] .lg-stepper-value { color: var(--lit-text-muted); }
+.lg-stage[data-light] .lg-stepper-value { color: var(--lit-text); }
+.lg-stage[data-light] .lg-tf-help, .lg-stage[data-light] .lg-legend, .lg-stage[data-light] .lg-radio-text small { color: var(--lg-aside, var(--lit-text-muted)); }
+.lg-stage[data-light] .lg-seg > button[aria-checked="true"], .lg-stage[data-light] .lg-seg > button.is-under { color: var(--lit-text); }
+.lg-stage[data-light] .lg-seg.is-traveling > button[aria-checked="true"]:not(.is-under) { color: var(--lit-text-muted); }
+.lg-stage[data-light] .lg-tf-help.is-error, .lg-stage[data-light] .lg-field.is-invalid .lg-field-count { color: var(--lg-danger-lit, var(--danger)); }
+.lg-stage.is-lit .lg-listbox { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg-stage.is-lit .lg-field.is-invalid[data-lit] { box-shadow: inset 0 0 0 1.5px var(--lg-danger-lit, var(--danger)); }
+.lg-stage.is-lit .lg-check-fill, .lg-stage.is-lit .lg-radio-fill { text-shadow: none; }
+.lg-stage.no-lit .lg-listbox-lens, .lg-stage.no-lit .lg-seg-lens { background: var(--lit-chip-active); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-field, .lg-field-clear, .lg-select-trigger svg, .lg-check-box svg path { transition: none; }
+}
+/* lit-tap: hover only with a fine pointer */

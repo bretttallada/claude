@@ -1,0 +1,238 @@
+/* Lit Glass — CSS material. A faithful-as-CSS-allows stand-in for the WebGL2 engine:
+   use it where the React kit cannot run (static pages, slides, prototypes). */
+@import url("https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300..600&family=Geist+Mono:wght@400..500&display=swap");
+
+.lg-root { font-family: var(--font-sans); color: var(--foreground); -webkit-font-smoothing: antialiased; }
+
+/* Glass: clear body + lit rim + specular sheen + pointer light (--lx/--ly set by script) */
+.lg-glass {
+  position: relative; isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  box-shadow: var(--glass-lit);
+  border-radius: var(--radius-pill);
+  transition: box-shadow var(--duration-fast) var(--ease-out), scale var(--duration-base) var(--ease-out);
+}
+.lg-glass::before { /* lit top edge */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 45%);
+  opacity: .55;
+}
+.lg-glass::after { /* pointer light */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(80px circle at var(--lx, 50%) var(--ly, -20%), var(--glass-sheen), transparent 70%);
+  opacity: 0; transition: opacity var(--duration-fast) var(--ease-out);
+  mix-blend-mode: soft-light;
+}
+@media (hover: hover) and (pointer: fine) { .lg-glass:hover::after { opacity: 1; } }
+.lg-glass.is-tinted { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg-glass.is-frosted {
+  background: var(--glass-card-fill);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(150%);
+  backdrop-filter: blur(var(--blur-md)) saturate(150%);
+  box-shadow: var(--glass-float);
+  border-radius: var(--radius-2xl);
+}
+
+/* Button */
+.lg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  height: var(--control-md); padding: 0 var(--space-4);
+  font: 500 13px/1 var(--font-sans); color: var(--foreground);
+  border: 0; border-radius: var(--radius-pill); background: none; cursor: pointer; user-select: none;
+}
+.lg-btn.sm { height: var(--control-sm); padding: 0 12px; }
+.lg-btn.lg { height: var(--control-lg); padding: 0 20px; font-size: 14px; }
+.lg-btn.icon { width: var(--control-md); padding: 0; }
+.lg-btn svg { width: 16px; height: 16px; }
+.lg-btn:active { box-shadow: var(--glass-pressed); scale: .97; }
+.lg-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.lg-btn.primary { background: var(--brand-strong); color: #fff; }
+.lg-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* Badge */
+.lg-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 10px;
+  font: 500 11px/1 var(--font-sans); letter-spacing: .025em; }
+
+/* Tabs — a lens travels between options. On a lit stage the canvas draws it as refracting glass. */
+.lg-tabs { position: relative; display: inline-flex; padding: 4px; height: var(--control-md); box-sizing: border-box;
+  background: var(--muted); border-radius: var(--radius-pill); touch-action: none; user-select: none; -webkit-user-select: none; }
+.lg-tabs button { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 100%; padding: 0 var(--space-4);
+  border: 0; background: none; font: 500 13px/1 var(--font-sans); white-space: nowrap; color: var(--muted-foreground);
+  cursor: pointer; border-radius: var(--radius-pill); }
+.lg-tabs button[aria-selected="true"] { color: var(--foreground); }
+.lg-tabs button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.lg-tabs-lens { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: var(--radius-pill);
+  background: var(--surface); box-shadow: 0 1px 2px #0000001a, 0 0 0 0.5px #0000000d; pointer-events: none; will-change: transform, width; }
+
+/* Slider — white pill at rest that swells into a clear lens while held. */
+.lg-slider { display: grid; gap: 12px; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lg-slider-head { display: flex; justify-content: space-between; font: 500 13px/1.5 var(--font-sans); }
+.lg-slider-head output { opacity: .7; font-variant-numeric: tabular-nums; }
+.lg-slider-row { display: flex; align-items: center; gap: 14px; }
+.lg-slider-row svg { width: 16px; height: 16px; flex: none; opacity: .7; }
+.lg-slider-rail { position: relative; flex: 1; height: var(--track, 12px); border-radius: var(--radius-pill); background: var(--border-strong);
+  cursor: pointer; outline: none; }
+.lg-slider-rail:focus-visible { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
+.lg-slider-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--brand); pointer-events: none; }
+.lg-slider-thumb { position: absolute; left: 0; top: 50%; width: 64px; height: 40px; margin: -20px 0 0 -32px; border-radius: var(--radius-pill);
+  background: #fff; box-shadow: var(--glass-lit); pointer-events: none; will-change: transform; }
+.lg-slider.is-sm { --track: 8px; } .lg-slider.is-lg { --track: 18px; }
+
+/* Lit stages: the light engine (bundle.js) paints a moving light field and every [data-lit] element as glass.
+   Grounds follow the theme: --stage-ground (solid, default, or gradient; resolved by the engine into data-stage-ground);
+   .is-solid / .is-gradient on a stage pin it. .is-night / .is-mist force those grounds. */
+.lg-stage[data-light] { background: var(--lit-ground); color: var(--lit-text); }
+.lg-stage[data-light].is-gradient, .lg-stage[data-light][data-stage-ground="gradient"] { background: linear-gradient(180deg, var(--lit-gradient-top), var(--lit-gradient-bottom)) fixed; }
+.lg-stage.is-night { background: var(--night); --lit-text: #f5fbff; --lit-text-muted: #dcdee5; --lit-chip: #0a0b10a6; --lit-chip-active: #ffffff29; color: var(--lit-text); }
+.lg-stage.is-mist { background: var(--mist); --lit-text: #0b0b0c; --lit-text-muted: #2f3035; color: var(--lit-text); }
+.lg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; border-radius: inherit; }
+/* A lost context paints an opaque sheet: hide the canvas whenever the stage falls back to the CSS material. */
+.lg-stage.no-lit > .lg-canvas { display: none; }
+.lg-stage.is-lit > :not(.lg-canvas):not(.lg-mode) { position: relative; z-index: 1; }
+.lg-stage.is-lit [data-lit] { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg-stage.is-lit [data-lit]::before, .lg-stage.is-lit [data-lit]::after { display: none; }
+.lg-stage.is-lit [data-lit-bar] { opacity: 0; }
+.lg-slider:focus-visible { outline: 2px solid var(--ring); outline-offset: 8px; border-radius: 14px; }
+.lg-stage.no-lit [data-lit] { background: var(--glass-fill); box-shadow: var(--glass-glow);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(150%); backdrop-filter: blur(var(--blur-glass)) saturate(150%); }
+.lg-stage[data-light] .lg-btn, .lg-stage[data-light] .lg-badge { color: var(--lit-text); }
+.lg-stage[data-light] .lg-btn.primary { color: #fff; }
+.lg-stage[data-light] .lg-tabs button { color: var(--lit-text-muted); }
+.lg-stage[data-light] .lg-tabs button[aria-selected="true"], .lg-stage[data-light] .lg-tabs button.is-under { color: var(--lit-text); }
+.lg-stage[data-light] .lg-tabs.is-traveling button[aria-selected="true"]:not(.is-under) { color: var(--lit-text-muted); }
+.lg-stage[data-light] .lg-slider-head output, .lg-stage[data-light] .lg-slider-row svg { opacity: 1; color: var(--lit-text-muted); }
+.lg-lit-muted { color: var(--lit-text-muted); }
+/* Every text on a lit stage carries a feathered halo (no tight outline layer, so it reads as shade, not a drop shadow) in the ground colour, so it holds contrast when a bright light passes behind. */
+.lg-stage.is-lit { text-shadow: 0 0 2px color-mix(in srgb, var(--lit-halo) 40%, transparent), 0 0 6px color-mix(in srgb, var(--lit-halo) 34%, transparent), 0 0 14px color-mix(in srgb, var(--lit-halo) 30%, transparent), 0 0 28px color-mix(in srgb, var(--lit-halo) 24%, transparent); }
+.lg-stage.is-lit .lg-btn.primary { text-shadow: none; }
+.lg-stage { --lit-halo: #ffffffd9; }
+[data-theme="dark"] .lg-stage, .lg-stage.is-night { --lit-halo: #000000e6; }
+[data-theme="dark"] .lg-stage.is-lit, .lg-stage.is-night.is-lit { text-shadow: 0 0 2px color-mix(in srgb, var(--lit-halo) 50%, transparent), 0 0 6px color-mix(in srgb, var(--lit-halo) 44%, transparent), 0 0 12px color-mix(in srgb, var(--lit-halo) 38%, transparent), 0 0 22px color-mix(in srgb, var(--lit-halo) 32%, transparent), 0 0 38px color-mix(in srgb, var(--lit-halo) 24%, transparent); }
+[data-theme="dark"] .lg-stage.is-mist { --lit-halo: #ffffffd9; }
+.lg-mode { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; }
+.lg-mode-group { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--lit-chip); box-shadow: inset 0 0 0 0.5px var(--border); }
+.lg-mode button { border: 0; background: none; padding: 6px 10px; border-radius: var(--radius-pill); cursor: pointer;
+  font: 500 11px/1 var(--font-sans); letter-spacing: .02em; color: var(--lit-text-muted); }
+.lg-mode button[aria-pressed="true"], .lg-mode .lg-mode-gear[aria-expanded="true"] { background: var(--lit-chip-active); color: var(--lit-text); box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000000f; }
+[data-theme="dark"] .lg-mode button[aria-pressed="true"], .lg-stage.is-night .lg-mode button[aria-pressed="true"], [data-theme="dark"] .lg-mode .lg-mode-gear[aria-expanded="true"], .lg-stage.is-night .lg-mode .lg-mode-gear[aria-expanded="true"] { box-shadow: none; }
+.lg-mode-group { -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); }
+.lg-mode button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+/* Theme switch (mist): a frosted track and a thick glass knob holding a glowing icon */
+.lg-tswitch { position: relative; display: inline-flex; align-items: center; width: 132px; height: 56px; padding: 0; border: 0;
+  border-radius: var(--radius-pill); background: #ffffff59; cursor: pointer; font: 500 17px/1 var(--font-sans); color: var(--lit-text); touch-action: none; }
+.lg-tswitch .lg-tswitch-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; left: 66px; right: 14px; justify-content: center;
+  pointer-events: none; }
+.lg-tswitch .lg-tswitch-knob { position: absolute; left: -6px; top: -6px; width: 68px; height: 68px; border-radius: 50%; background: #ffffff40;
+  box-shadow: var(--glass-glow); display: grid; place-items: center; pointer-events: none; will-change: transform; }
+.lg-tswitch .lg-tswitch-knob svg { width: 26px; height: 26px; color: var(--lit-text); filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 10px #ffffffb3); }
+[data-theme="dark"] .lg-tswitch .lg-tswitch-knob svg { filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 12px #ffffffb3); }
+.lg-tswitch:focus-visible { outline: 2px solid var(--ring); outline-offset: 8px; }
+/* Switch */
+.lg-switch { position: relative; width: 52px; height: 28px; border-radius: var(--radius-pill);
+  background: var(--border-strong); border: 0; padding: 0; cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out); }
+.lg-switch[aria-checked="true"] { background: var(--brand); }
+.lg-switch .knob { position: absolute; top: 2px; left: 2px; width: 36px; height: 24px; background: #ffffffe6;
+  transition: translate var(--duration-base) var(--ease-out), scale var(--duration-base) var(--ease-out); }
+.lg-switch[aria-checked="true"] .knob { translate: 12px 0; }
+.lg-switch:active .knob { scale: 1.12 1.18; background: var(--glass-fill); }
+.lg-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Backdrops: give clear glass something to bend */
+.lg-stage { position: relative; isolation: isolate; overflow: hidden; background: var(--stage); border-radius: var(--radius-3xl); }
+.lg-grid { position: absolute; inset: 0; z-index: -1;
+  background-image: linear-gradient(var(--border-strong) 1px, transparent 1px), linear-gradient(90deg, var(--border-strong) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: center; }
+.lg-blob { position: absolute; z-index: -1; border-radius: 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-glass, .lg-switch .knob { transition: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-glass { background: var(--glass-card-fill); }
+}
+
+/* Shape: pill (circular ends) or squircle (superellipse corners). Theme setting --glass-shape (resolved into
+   data-glass-shape on the stage); data-lit-shape on a stage or on one element pins it. */
+.lg-stage[data-lit-shape="squircle"] [data-lit]:not([data-lit-shape="pill"]), .lg-stage[data-glass-shape="squircle"] [data-lit]:not([data-lit-shape="pill"]), [data-lit-shape="squircle"][data-lit], .lg-glass.is-squircle {
+  corner-shape: squircle; }
+
+/* Settings panel (LitGlass.settingsPanel) and the gear popover in the mode toggle. Whole-pixel layout, no transforms on
+   text; the popover only fades. */
+.lg-set { display: grid; gap: 9px; min-width: 0; font: 500 12px/1.3 var(--font-sans); color: var(--lit-text, var(--foreground)); text-shadow: none; }
+/* The panel sits on its own frosted, tinted glass, so it needs no stage halo (a halo clipped by the ellipsis box of a
+   label would read as a dark smudge behind it). */
+.lg-set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lg-set-title { font: 600 13px/1.2 var(--font-sans); letter-spacing: .01em; }
+.lg-set button { font: 500 11px/1 var(--font-sans); letter-spacing: .02em; color: var(--lit-text-muted, var(--muted-foreground)); border: 0; cursor: pointer; }
+.lg-set button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.lg-set-btn { padding: 6px 10px; border-radius: var(--radius-pill); background: var(--lit-chip, var(--muted)); box-shadow: inset 0 0 0 0.5px var(--border-strong); }
+@media (hover: hover) and (pointer: fine) { .lg-set-btn:hover { color: var(--lit-text, var(--foreground)); } }
+.lg-set-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.lg-set-chip { padding: 6px 10px; border-radius: var(--radius-pill); background: none; box-shadow: inset 0 0 0 0.5px var(--border-strong); }
+.lg-set-chip[aria-pressed="true"] { background: var(--lit-chip-active, var(--surface)); color: var(--lit-text, var(--foreground)); box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 1px 2px #0000001f; }
+.lg-set-tabs, .lg-set-seg { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--lit-chip, var(--muted)); box-shadow: inset 0 0 0 0.5px var(--border); }
+.lg-set-tabs button, .lg-set-seg button { flex: 1 1 auto; padding: 6px 8px; border-radius: var(--radius-pill); background: none; white-space: nowrap; }
+.lg-set-tabs button[aria-selected="true"], .lg-set-seg button[aria-checked="true"] { background: var(--lit-chip-active, var(--surface)); color: var(--lit-text, var(--foreground)); box-shadow: 0 1px 2px #0000001f, 0 0 0 0.5px #0000000f; }
+[data-theme="dark"] .lg-set-tabs button[aria-selected="true"], [data-theme="dark"] .lg-set-seg button[aria-checked="true"] { box-shadow: none; }
+.lg-set-body { display: grid; min-height: 0; }
+.lg-set-pane { display: grid; gap: 5px; align-content: start; }
+.lg-set-pane[hidden] { display: none; }
+.lg-set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+.lg-set-row.is-seg { grid-template-columns: 1fr; row-gap: 6px; }
+.lg-set-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-set-val { font: 500 11px/1 var(--font-mono, var(--font-sans)); font-variant-numeric: tabular-nums; color: var(--lit-text-muted, var(--muted-foreground)); }
+.lg-set-hint, .lg-set-note { grid-column: 1 / -1; margin: 0; font: 400 11px/1.35 var(--font-sans); color: var(--lit-text-muted, var(--muted-foreground)); }
+.lg-set-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-set-foot .lg-set-btn { min-width: 96px; }
+.lg-set-range { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: none; cursor: pointer; --p: 50%; }
+.lg-set-range:focus { outline: none; }
+.lg-set-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+.lg-set-range::-webkit-slider-runnable-track { height: 4px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--brand) var(--p), var(--border-strong) var(--p)); }
+.lg-set-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 14px; margin-top: -5px; border-radius: var(--radius-pill); background: #fff;
+  box-shadow: inset 0 1px 0.5px #ffffffd9, 0 0 0 0.5px #0000002e, 0 1px 3px #00000038; }
+.lg-set-range::-moz-range-track { height: 4px; border-radius: var(--radius-pill); background: var(--border-strong); }
+.lg-set-range::-moz-range-progress { height: 4px; border-radius: var(--radius-pill); background: var(--brand); }
+.lg-set-range::-moz-range-thumb { width: 22px; height: 14px; border: 0; border-radius: var(--radius-pill); background: #fff; box-shadow: 0 0 0 0.5px #0000002e, 0 1px 3px #00000038; }
+.lg-set.is-compact { gap: 8px; }
+.lg-set.is-compact .lg-set-tabs button { padding: 6px 6px; }
+.lg-mode .lg-mode-gear { display: flex; align-items: center; padding: 4px 8px; }
+.lg-mode .lg-mode-gear svg { width: 15px; height: 15px; }
+/* The settings gear (LitGlass.settingsGear): the only control a stage carries, a small quiet round chip in the corner. */
+.lg-mode.lg-gear { top: 10px; right: 10px; }
+.lg-mode.lg-gear .lg-mode-group { padding: 0; border-radius: 50%; }
+.lg-mode.lg-gear .lg-mode-gear { justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--lit-text-muted); }
+.lg-mode.lg-gear .lg-mode-gear[aria-expanded="true"] { color: var(--lit-text); }
+@media (hover: hover) and (pointer: fine) { .lg-mode.lg-gear .lg-mode-gear:hover { color: var(--lit-text); } }
+.lg-mode.lg-gear .lg-mode-gear svg { width: 14px; height: 14px; }
+/* Theme group of the settings panel: three segmented choices above the presets. */
+.lg-set-theme { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 0.5px solid var(--border-strong, var(--border)); }
+.lg-set-sub { font: 600 11px/1.2 var(--font-sans); letter-spacing: .02em; color: var(--lit-text-muted, var(--muted-foreground)); }
+.lg-set-row.is-theme { grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; }
+.lg-set-row.is-theme .lg-set-seg button { padding: 6px 6px; }
+.lg-set-pop, .lg-stage.is-lit > .lg-set-pop:not(.lg-canvas):not(.lg-mode) { position: absolute; z-index: 3; }
+.lg-set-pop { --lg-pop-bg: color-mix(in srgb, var(--surface, #fff) 95%, transparent);
+  box-sizing: border-box; width: 276px; max-width: calc(100% - 24px); padding: 12px; overflow: auto; overscroll-behavior: contain;
+  border-radius: 18px; background: var(--lg-pop-bg); text-shadow: none;
+  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: inset 0 1px 0.5px #ffffff59, 0 0 0 0.5px var(--border-strong), 0 18px 40px -18px #00000059;
+  opacity: 0; transition: opacity var(--duration-fast, 140ms) var(--ease-out, ease-out); }
+.lg-set-pop.is-open { opacity: 1; }
+.lg-set-pop[hidden] { display: none; }
+.lg-stage.is-night > .lg-set-pop { --lg-pop-bg: #0f1118f2; }
+.lg-stage.is-mist > .lg-set-pop { --lg-pop-bg: #f4f4f6f2; }
+@media (prefers-reduced-motion: reduce) { .lg-set-pop { transition: none; } }
+/* No corner is free of stage text: the popover becomes fully opaque, so nothing under it shows through its labels. */
+.lg-set-pop.is-over-text { --lg-pop-bg: var(--surface, #fff); }
+.lg-stage.is-night > .lg-set-pop.is-over-text { --lg-pop-bg: #0f1118; }
+.lg-stage.is-mist > .lg-set-pop.is-over-text { --lg-pop-bg: #f4f4f6; }
+.lg-set-pop:focus { outline: none; }
+/* App surface: in a real app the glass sits on the app's own page background. The demo grounds (gradient, warm /
+   spectrum lights) are only the design-system cards' backdrops; .is-app drops them. Raise --light-count on purpose if
+   an app wants lights; --light-pointer stays 0 unless the user turns the pointer light on in settings. */
+.lg-stage.is-app { --lit-ground: var(--background); --lit-gradient-top: var(--background); --lit-gradient-bottom: var(--background);
+  --light-count: 0; --light-pointer: 0; background: var(--background); border-radius: 0; }
+/* lit-tap: hover only with a fine pointer */
