@@ -75,8 +75,8 @@ Extra details the user gave in this chat about the themes:
 - The line and area charts are unchanged. Real engine glass on every bar is not possible (shader limit of 16 shapes per stage).
 
 **Player** (`components/Player/preview.html`, preview only, not yet in the bundle or the manifest).
-- CRT screen (scanlines, RGB mask, vignette, flicker, channel-change roll, chromatic fringe) in a Classic style, plus a **Lens** style: the artwork magnified behind the glass, crisp larger white text, no distortion.
-- Keys are landscape (wider than tall), Squircle or Pill (uses the engine's `data-lit-shape`). Keys have a glossy glass look like the slider knob, a sheen that sweeps on hover and an icon that leans toward its direction; press compresses.
+- CRT screen (scanlines, RGB mask, vignette, channel-change roll, chromatic fringe) in a Classic style. **The screen flicker was removed on request; do not add it back.**, plus a **Lens** style: the artwork magnified behind the glass, crisp larger white text, no distortion.
+- Keys are landscape (wider than tall), Squircle or Pill (uses the engine's `data-lit-shape`). Keys animate their size with the mouse like a dock: the nearest key is biggest (about 1.4x wide, 1.26x tall), neighbours follow, they spring back when the pointer leaves; off for reduced motion. Keys have a glossy glass look like the slider knob, a sheen that sweeps on hover and an icon that leans toward its direction; press compresses.
 - Each screen has a corner "..." that opens a list menu (checkmarks): Shuffle, Repeat, Classic/Lens screen; the page navigator offers Back 5, Forward 5 and the same screen styles.
 - Three layouts: Now playing, Page navigator, and a Mini player (screen in the middle: first, back, [screen], play/pause, next, last). Narrow layouts step text down below about 400px and the mini player wraps the screen onto its own row.
 - Light mode shows a coloured demo backdrop behind the stages so the glass can refract.
