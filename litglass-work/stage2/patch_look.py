@@ -39,14 +39,32 @@ s=rep(s,"var kv = d.litColor || getComputedStyle(n)","if (d.litColor) n.style.se
 
 # --- Galaxy nebula
 s=rep(s,"uniform vec3 uLG[7];uniform float uGS;',","uniform vec3 uLG[7];uniform float uGS;uniform float uNeb;',")
-neb="""    'float nh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+vec2(1,1)),f.x),f.y);}',
-    'float nf(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*nn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}',
-    'vec3 nebula(vec2 p){if(uNeb<=0.)return vec3(0);vec2 q=vec2(p.x,p.y+uView.x)/max(uView.y,1.);vec2 w=vec2(nf(q*2.1),nf(q*2.1+7.3));float a=nf(q*2.4+w*2.2),b=nf(q*1.9-w*1.7+3.1),c=nf(q*3.3+w.yx*2.6+9.);',
-    ' vec3 col=vec3(.62,.05,.55)*smoothstep(.38,.82,a)+vec3(.16,.08,.72)*smoothstep(.34,.80,b)+vec3(.0,.46,.62)*smoothstep(.52,.86,c);col+=vec3(.9,.42,.5)*pow(smoothstep(.55,.9,a*b*2.1),2.)*.35;',
-    ' float dust=smoothstep(.45,.75,nf(q*4.2+w*1.4+21.));return col*(1.-.62*dust)*.30*uNeb;}',
+neb="""    'uniform sampler2D uNebT;vec3 nebula(vec2 p){if(uNeb<=0.)return vec3(0);vec2 q=vec2(p.x,p.y+uView.x)/max(uView.y,1.);return textureLod(uNebT,q*.5,0.).rgb*uNeb;}',
 """
 a=s.index("    'vec3 ground(vec2 p){return mix(uGround,uGround2"); s=s[:a]+neb+s[a:]
 s=rep(s,"kneeD(ground(p)+lights(p,f)*g),f);}'","kneeD(ground(p)+(lights(p,f)+nebula(p))*g),f);}'")
+s=rep(s,"  var UNIFORMS = [","""  // Galaxy's clouds: painted once into a small picture that the shader samples (cheap to compile and to draw)
+  var NEB = null, NN = 384;
+  function nebulaPixels() {
+    if (NEB) return NEB;
+    var h = function (x, y) { var v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    var nn = function (x, y) { var i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      return (h(i, j) * (1 - fx) + h(i + 1, j) * fx) * (1 - fy) + (h(i, j + 1) * (1 - fx) + h(i + 1, j + 1) * fx) * fy; };
+    var nf = function (x, y) { var v = 0, a = .5, t; for (var k = 0; k < 4; k++) { v += a * nn(x, y); t = 1.6 * x - 1.2 * y; y = 1.2 * x + 1.6 * y; x = t; a *= .5; } return v; };
+    var ss = function (a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    NEB = new Uint8Array(NN * NN * 3);
+    for (var y = 0; y < NN; y++) for (var x = 0; x < NN; x++) {
+      var qx = x / NN * 2, qy = y / NN * 2, wx = nf(qx * 2.1, qy * 2.1), wy = nf(qx * 2.1 + 7.3, qy * 2.1 + 7.3);
+      var a = nf(qx * 2.4 + wx * 2.2, qy * 2.4 + wy * 2.2), b = nf(qx * 1.9 - wx * 1.7 + 3.1, qy * 1.9 - wy * 1.7 + 3.1), c = nf(qx * 3.3 + wy * 2.6 + 9, qy * 3.3 + wx * 2.6 + 9);
+      var A = ss(.38, .82, a), B = ss(.34, .80, b), C = ss(.52, .86, c), S = Math.pow(ss(.55, .9, a * b * 2.1), 2) * .35;
+      var k = (1 - .62 * ss(.45, .75, nf(qx * 4.2 + wx * 1.4 + 21, qy * 4.2 + wy * 1.4 + 21))) * .30 * 255;
+      var col = [.62 * A + .16 * B + .9 * S, .05 * A + .08 * B + .46 * C + .42 * S, .55 * A + .72 * B + .62 * C + .5 * S];
+      for (var n = 0; n < 3; n++) NEB[(y * NN + x) * 3 + n] = Math.min(255, col[n] * k);
+    }
+    return NEB;
+  }
+  var UNIFORMS = [""")
+s=rep(s,"UNIFORMS.forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });","UNIFORMS.forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); var nt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, nt); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, NN, NN, 0, gl.RGB, gl.UNSIGNED_BYTE, nebulaPixels()); ['MIN', 'MAG'].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + f + '_FILTER'], gl.LINEAR); }); ['S', 'T'].forEach(function (a) { gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + a], gl.MIRRORED_REPEAT); });")
 s=rep(s,"'uLG', 'uGS',","'uLG', 'uGS', 'uNeb',")
 s=rep(s,"gl.uniform1f(U.uGS, grd.gs);","gl.uniform1f(U.uGS, grd.gs); gl.uniform1f(U.uNeb, grd.lm ? 0 : grd.neb);")
 s=rep(s,"ng: ng, ga: fv('--ground-glow', 1),","ng: ng, neb: fv('--nebula-cloud', 0), ga: fv('--ground-glow', 1),")
@@ -83,7 +101,8 @@ s=rep(s,"  LG.set = function (el, values) { return LG.configure(values, el, { pe
   var hlAsked = false;
   function highlights() {
     hlAsked = false;
-    document.querySelectorAll('[data-lit], [data-lit-highlight], .lg-hl-host').forEach(function (n) {
+    var all = document.querySelector('[data-glass-highlight="on"], [data-glass-highlight="hover"]');
+    document.querySelectorAll((all ? '[data-lit], ' : '') + '[data-lit-highlight], .lg-hl-host').forEach(function (n) {
       var m = n.getAttribute('data-lit-highlight') || (n.hasAttribute('data-lit') ? getComputedStyle(n).getPropertyValue('--glass-highlight').trim() : '');
       var ring = n.querySelector(':scope > .lg-hl');
       if (m !== 'on' && m !== 'hover') { if (ring) ring.remove(); n.classList.remove('lg-hl-host'); return; }
@@ -94,7 +113,7 @@ s=rep(s,"  LG.set = function (el, values) { return LG.configure(values, el, { pe
   }
   function askHighlights() { if (!hlAsked) { hlAsked = true; requestAnimationFrame(highlights); } }
   if (typeof MutationObserver === 'function') {
-    new MutationObserver(askHighlights).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-lit', 'data-lit-highlight', 'data-glass-highlight', 'data-palette', 'style'] });
+    new MutationObserver(askHighlights).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-lit', 'data-lit-highlight', 'data-glass-highlight'] });
     askHighlights();
   }""")
 wr('components/bundle.js',s)
@@ -112,7 +131,7 @@ c+="""
 """
 wr('components/bundle.css',c)
 k=rd('qa/checks-core.js')
-k=rep(k,"Off,Calm,Lively,","Off,Calm,Lively,Off,On hover,On,"); k=rep(k,"n==='39,5'","n==='39,6'")
+k=rep(k,"Off,Calm,Lively,","Off,Calm,Lively,Off,On hover,On,"); k=rep(k,"n==='39,5'","n==='40,6'")
 wr('qa/checks-core.js',k)
 
 # --- badges: a clear domed gel that reads large and sharp (status chips share the dome)
@@ -130,3 +149,15 @@ c+="""
 [data-theme="dark"] .lg-root .lg-badge::after, [data-theme="dark"] .lg-root .lg-kpi-chip::after, [data-theme="dark"] .lg-root .lg-dt-chip::after { background: linear-gradient(#ffffff47, #ffffff05); box-shadow: none; }
 """
 wr('components/bundle.css',c)
+
+# --- the table sits inside the panel's glass edge instead of painting over it
+c=rd('components/bundle.css')
+c+="""
+.lg-stage .lg-dt-panel[data-lit] > .lg-dt-scroll, .lg-stage.is-lit .lg-dt-panel[data-lit] .lg-dt-scroll { margin-inline: 3px; }
+"""
+wr('components/bundle.css',c)
+# --- Graph Explorer filter chips carry their colour in the glass, with no leading dot
+g=rd('components/GraphExplorer/preview.html')
+i=g.index('flt.innerHTML = Object.keys(T).map'); j=g.index('\n',i); line=g[i:j]
+line2,n=re.subn(r'<i[^>]*></i>','',line,count=1); assert n==1,line
+wr('components/GraphExplorer/preview.html',g[:i]+line2+g[j:])
