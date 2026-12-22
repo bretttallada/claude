@@ -1,11 +1,19 @@
-# Stage 2, step 1: slider groove and clear knob
+# Stage 2 build (not published)
 
-Built against design system version 1797932079-3313 (v120). Not published.
+Built against design system version 1797932079-3313 (v120). Apply in order to a fresh copy of the artifact:
 
-    python3 patch_slider.py <copy-of-artifact> slider.css
+    python3 patch_slider.py <copy> slider.css
+    python3 patch_squircle.py <copy>
+    python3 patch_edge.py <copy>
+    python3 patch_controls.py <copy>
+    python3 patch_checks.py <copy>
+    node <copy>/qa/themes.js
 
-Apply once to a fresh copy. It stops if the expected text is missing.
+Done: slider groove and knob; one squircle curve and radius; glass edge and tilt; KPI glass; rows drag
+without a grip; coloured main button; glassiness, edge light, iridescence, tint colour and motion.
 
-Checked (Chromium, software rendering): Slider rows 24/24; no pixel change just outside the groove
-between minimum and maximum in Onyx, Midnight, Galaxy and Pearl, both light scenes.
-Not done: CSS fallback for Medium and Low effects, real GPU, Safari, touch, publish.
+Set them from code: LitquidGlass.configure({...}) for everything, LitquidGlass.set(element, {...}) for one
+component, or data-lit-glassiness / -edge / -iridescence / -tint-color / -tint-amount in markup.
+
+Not done: KPI four sizes (look not confirmed), Slider and Switch and the preview-only components moved into
+the bundle, override badge, full CSS fallbacks, main-button states, docs, real GPU, Safari, touch.

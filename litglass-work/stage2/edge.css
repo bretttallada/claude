@@ -41,7 +41,7 @@
 /* Stage 2: the main button is the clear glass button with colour inside. --lg-key and --lg-key-ink can be set on any element. */
 .lg-stage { --lg-key: var(--fil-key); --lg-key-ink: var(--fil-key-ink); }
 .lg-stage[data-light-mode="spectrum"] { --lg-key: var(--spec-key); --lg-key-ink: var(--spec-key-ink); }
-.lg-stage .lg-btn.primary.primary { color: var(--lg-key-ink) !important; }
+.lg-stage .lg-btn.primary.primary[data-lit] { color: var(--lg-key-ink) !important; }
 .lg-stage:not(.is-lit) .lg-btn.primary.primary { background: var(--lg-key) !important; }
 .lg-stage .lg-btn.primary.primary:disabled { color: var(--muted-foreground) !important; }
 .lg-stage:not(.is-lit) .lg-btn.primary.primary:disabled { background: transparent !important; }
