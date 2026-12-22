@@ -1,6 +1,6 @@
-# Stage 2 build (not published)
+# Stage 2 build (published as version 121, 1797980733-4273)
 
-Built against design system version 1797932079-3313 (v120). Apply in order to a fresh copy of the artifact:
+Built against version 1797932079-3313 (v120). These patches are already in v121; do not run them again on it.
 
     python3 patch_slider.py <copy> slider.css
     python3 patch_squircle.py <copy>
