@@ -1,0 +1,47 @@
+
+/* Stage 2: KPI glass */
+/* Stage 2 KPI v2: the Material glass, true squircles */
+.lg-kpi.lg-kpi { --kpi-warm: transparent; --kpi-spec: transparent; --kpi-depth: transparent; padding: 24px 26px 24px; }
+:root[data-glass-shape="squircle"] .lg-kpi.lg-kpi { --kpi-r: 46px; }
+.lg-kpi-val.lg-kpi-val { letter-spacing: .012em; }
+.lg-kpi .lg-kpi-chip { padding: 5px 13px 5px 11px; }
+:root[data-glass-shape="squircle"] .lg-kpi .lg-kpi-chip { border-radius: 34% / 50%; }
+.lg-kpi .lg-kpi-chip::after { display: none; }
+.lg-kpi.is-lens.is-lens .lg-kpi-valbox { padding: 13px 26px 14px; background: none; box-shadow: none; }
+:root[data-glass-shape="squircle"] .lg-kpi.is-lens.is-lens .lg-kpi-valbox { border-radius: 44px; }
+:root[data-glass-shape="squircle"] .lg-kpi-state button { border-radius: 40px !important; }
+:root[data-glass-shape="squircle"] .lg-kpi-state i.lg-kpi-skv, :root[data-glass-shape="squircle"] .lg-kpi-state i { border-radius: 16px / 50%; }
+.lg-kpi .lg-kpi-track { height: 10px; border-radius: 9px / 50%; background: linear-gradient(180deg, #0b0b0c4d 0, #0b0b0c4d 1px, #0b0b0c2b 1.5px, #0b0b0c17 calc(100% - 1.5px), #fff calc(100% - 1px)); }
+[data-theme="dark"] .lg-kpi .lg-kpi-track { background: linear-gradient(180deg, #000000d9 0, #000000d9 1px, #000000a6 1.5px, #00000066 calc(100% - 1.5px), #ffffff2e calc(100% - 1px)); }
+.lg-kpi .lg-kpi-track i { border-radius: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lg-s1) 52%, #000) 0, color-mix(in srgb, var(--lg-s1) 52%, #000) 1px, color-mix(in srgb, var(--lg-s1) 84%, #000) 2px, color-mix(in srgb, var(--lg-s1) 72%, #fff) calc(100% - 1.5px), color-mix(in srgb, var(--lg-s1) 30%, #fff) calc(100% - 1px)); }
+
+
+/* Stage 2: the glass edge in CSS, for glass on an opaque panel where the engine cannot draw it (and for the CSS fallback). */
+.lg-stage { --ed-a: color-mix(in srgb, var(--fil-brand) 38%, #fff); --ed-b: color-mix(in srgb, var(--fil-brand) 62%, #ffe2a8); --ed-c: color-mix(in srgb, var(--fil-brand) 48%, #ffd9c0); }
+.lg-stage[data-light-mode="spectrum"] { --ed-a: var(--spectrum-cyan); --ed-b: var(--spectrum-violet); --ed-c: var(--spectrum-magenta); }
+:root:not([data-theme="dark"]) .lg-stage:not([data-light-mode="spectrum"]) { --ed-a: color-mix(in srgb, var(--fil-brand) 22%, #ffe6b0); --ed-b: color-mix(in srgb, var(--fil-brand) 30%, #ffd68a); --ed-c: color-mix(in srgb, var(--fil-brand) 25%, #ffdcc0); }
+.lg-stage .lg-listbox .lg-listbox-lens.lg-listbox-lens { border: 0; border-radius: 12px; background: color-mix(in srgb, var(--foreground) 4%, transparent); box-shadow: none; }
+.lg-stage .lg-listbox.lg-listbox::before, .lg-stage .lg-listbox.lg-listbox::after, .lg-stage .lg-listbox .lg-listbox-lens::before, .lg-stage .lg-listbox .lg-listbox-lens::after { display: block; content: ""; position: absolute; box-sizing: border-box; pointer-events: none; border: solid transparent;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box; -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box; }
+.lg-stage .lg-listbox.lg-listbox::before, .lg-stage .lg-listbox .lg-listbox-lens::before { inset: 0; border-width: 1.5px; border-radius: inherit;
+  background: linear-gradient(115deg, var(--ed-a) 0%, var(--ed-b) 22%, color-mix(in srgb, var(--ed-c) 45%, transparent) 50%, color-mix(in srgb, var(--ed-a) 55%, transparent) 72%, var(--ed-b) 100%) border-box; }
+.lg-stage .lg-listbox.lg-listbox::after, .lg-stage .lg-listbox .lg-listbox-lens::after { inset: 1.5px; border-width: 1.25px; border-radius: 10.5px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ed-c) 50%, #fff) 0%, #fff 26%, color-mix(in srgb, #fff 60%, transparent) 60%, color-mix(in srgb, var(--ed-c) 40%, #fff) 100%) border-box; }
+[data-theme="dark"] .lg-stage .lg-listbox.lg-listbox::before, .lg-stage .lg-listbox .lg-listbox-lens::before { border-width: 1.25px; }
+[data-theme="dark"] .lg-stage .lg-listbox.lg-listbox::after, .lg-stage .lg-listbox .lg-listbox-lens::after { inset: 1.25px; border-width: 1px; background: linear-gradient(115deg, var(--ed-c) 0%, var(--ed-a) 30%, transparent 60%, var(--ed-c) 100%) border-box; }
+.lg-stage.is-lit .lg-listbox.lg-listbox { border-radius: 18px; box-shadow: var(--glass-float); -webkit-backdrop-filter: blur(var(--blur-md)); backdrop-filter: blur(var(--blur-md)); }
+.lg-stage .lg-listbox.lg-listbox::after { border-radius: 16.5px; }
+.lg-listbox::before, .lg-listbox::after, .lg-listbox-lens::before, .lg-listbox-lens::after { corner-shape: inherit; }
+.lg-stage .lg-listbox.lg-listbox::before { opacity: .5; } .lg-stage .lg-listbox.lg-listbox::after { opacity: .5; }
+[data-theme="dark"] .lg-stage .lg-listbox.lg-listbox::before { opacity: .45; } [data-theme="dark"] .lg-stage .lg-listbox.lg-listbox::after { opacity: .15; }
+
+/* Stage 2: DataTable rows have no grip, so the checkbox sits centred in its column */
+.lg-dt:not(.is-simple) .lg-dt-t td.lg-dt-cs, .lg-dt:not(.is-simple) .lg-dt-t th.lg-dt-hs { text-align: center; padding-right: 0; }
+
+/* Stage 2: the main button is the clear glass button with colour inside. --lg-key and --lg-key-ink can be set on any element. */
+.lg-stage { --lg-key: var(--fil-key); --lg-key-ink: var(--fil-key-ink); }
+.lg-stage[data-light-mode="spectrum"] { --lg-key: var(--spec-key); --lg-key-ink: var(--spec-key-ink); }
+.lg-stage .lg-btn.primary.primary { color: var(--lg-key-ink) !important; }
+.lg-stage:not(.is-lit) .lg-btn.primary.primary { background: var(--lg-key) !important; }
+.lg-stage .lg-btn.primary.primary:disabled { color: var(--muted-foreground) !important; }
+.lg-stage:not(.is-lit) .lg-btn.primary.primary:disabled { background: transparent !important; }
