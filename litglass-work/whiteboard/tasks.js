@@ -7,7 +7,11 @@
   function yes(v) { return /^(true|yes|1)$/i.test(v); }
   var FIELDS = [['title', 'Title', 'text'], ['done', 'Done', 'check'], ['list', 'List', 'text'], ['section', 'Section', 'text'], ['due', 'Due', 'date'], ['start', 'Start', 'date'], ['days', 'Days', 'number'],
     ['priority', 'Priority', 'choice', ['High', 'Medium', 'Low']], ['flag', 'Flagged', 'check'], ['who', 'Assigned', 'text'], ['tags', 'Tags', 'text'], ['progress', 'Progress', 'number'],
-    ['repeat', 'Repeat', 'choice', ['Daily', 'Weekly', 'Monthly', 'Yearly']], ['after', 'After', 'text'], ['parent', 'Parent', 'text'], ['base0', 'Baseline start', 'date'], ['base1', 'Baseline finish', 'date'], ['notes', 'Notes', 'text']];
+    ['repeat', 'Repeat', 'choice', ['Daily', 'Weekly', 'Monthly', 'Yearly']], ['after', 'After', 'text'], ['parent', 'Parent', 'text'], ['base0', 'Baseline start', 'date'], ['base1', 'Baseline finish', 'date'], ['notes', 'Notes', 'text'],
+    ['type', 'Type', 'choice', ['Task', 'Event', 'Appointment', 'Meeting', 'Milestone']], ['time', 'Time', 'text'], ['finished', 'Completed', 'date']];
+  /* an event is something that happens on a date; it is not work to tick off */
+  function isEvent(t) { return /^(event|appointment|meeting)$/i.test(t.type || ''); }
+  function isMilestone(t) { return /^milestone$/i.test(t.type || '') || t.days === '0'; }
   /* dates are yyyy-mm-dd, worked on as UTC days */
   function num(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? Date.UTC(m[1], m[2] - 1, m[3]) / 864e5 : null; }
   function iso(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
@@ -88,15 +92,16 @@
     var engine = LG.sheet(engineHost, { table: first || undefined, tableId: opts.tableId, source: opts.source, onChange: function (t) { if (opts.onChange) opts.onChange(t); draw(); } });
     var stop = LG.tables.watch(engine.table().id, function () { if (!box.isConnected) { stop(); return; } setTimeout(draw, 0); });
     /* task fields are found by column name, so any table or list with these names works */
-    var keys = {}, T = [], D = new Map(), cols = [];
+    var keys = {}, T = [], E = [], D = new Map(), cols = [], hide = new Set();
     function read() {
       var t = engine.table(); cols = t.columns; keys = {};
       FIELDS.forEach(function (f) { var c = cols.filter(function (x) { return x.name.toLowerCase() === f[1].toLowerCase() || x.key === f[0]; })[0]; if (c) keys[f[0]] = c.key; });
       if (!keys.title && cols[0]) keys.title = (cols.filter(function (c) { return c.type === 'text'; })[0] || cols[0]).key;
       T = t.rows.map(function (r, i) { var o = { id: r.id, n: i + 1 }; FIELDS.forEach(function (f) { o[f[0]] = keys[f[0]] ? r[keys[f[0]]] : ''; }); return o; }).filter(function (o) { return o.title !== ''; });
       D = schedule(T, cal);
+      E = T.filter(isEvent); T = T.filter(function (t) { return !isEvent(t); });
     }
-    function find(id) { return T.filter(function (t) { return t.id === id; })[0]; }
+    function find(id) { return T.concat(E).filter(function (t) { return t.id === id; })[0]; }
     /* writes fields, then moves every task whose dates follow from the change, as one edit */
     function edit(fn) {
       if (readOnly) return;
@@ -124,7 +129,7 @@
     function toggle(task) {
       var done = !yes(task.done);
       edit(function (t) {
-        t.rows.forEach(function (r) { if (r.id !== task.id) return; write(r, { done: done ? 'true' : 'false', progress: done ? '100' : '0' }); });
+        t.rows.forEach(function (r) { if (r.id !== task.id) return; write(r, { done: done ? 'true' : 'false', progress: done ? '100' : '0', finished: done ? iso(today()) : '' }); });
         /* a repeating task leaves its next occurrence behind */
         if (done && task.repeat && num(task.due) != null) {
           var d = new Date(num(task.due) * 864e5);
@@ -273,10 +278,60 @@
       });
       var wrap = el('div', 'lg-tk-gwrap'), sc = el('div', 'lg-tk-gscroll'); sc.tabIndex = 0; sc.setAttribute('aria-label', 'Timeline'); sc.append(g); wrap.append(table, sc); body.append(wrap);
     }
+    /* ----- timeline: what happened and what is coming, by date ----- */
+    var KINDS = ['Milestone', 'Event', 'Appointment', 'Meeting', 'Completed'];
+    function entries(list) {
+      var out = [];
+      E.forEach(function (t) { var d = num(t.due || t.start); if (d != null && (listName == null || t.list === listName) && (!query || (t.title + ' ' + t.notes + ' ' + t.who).toLowerCase().indexOf(query) >= 0)) out.push({ t: t, d: d, kind: t.type.charAt(0).toUpperCase() + t.type.slice(1).toLowerCase() }); });
+      list.forEach(function (t) {
+        var d = D.get(t.id), when = num(t.due) != null ? num(t.due) : d && d.has ? d.f : null;
+        if (isMilestone(t)) { if (when != null) out.push({ t: t, d: when, kind: 'Milestone' }); }
+        else if (yes(t.done)) { var f = num(t.finished) != null ? num(t.finished) : when; if (f != null) out.push({ t: t, d: f, kind: 'Completed' }); }
+      });
+      return out.filter(function (x) { return !hide.has(x.kind); }).sort(function (a, b) { return a.d - b.d || String(a.t.time || '').localeCompare(String(b.t.time || '')) || a.t.n - b.t.n; });
+    }
+    function drawTimeline(list) {
+      var all = entries(list), now = today(), wrap = el('div', 'lg-tk-tl');
+      var key = all.filter(function (x) { return x.kind !== 'Completed'; });
+      if (key.length) {
+        var lo = Math.min(now, key[0].d), hi = Math.max(now, key[key.length - 1].d), span = hi - lo || 1, strip = el('div', 'lg-tk-strip'), lanes = [];
+        var at = function (d) { return 4 + 92 * (d - lo) / span; };
+        var mark = el('i', 'lg-tk-now'); mark.style.left = at(now) + '%'; mark.title = 'Today'; strip.append(mark);
+        key.forEach(function (x) {
+          var p = at(x.d), lane = 0; while (lanes[lane] != null && p - lanes[lane] < 16) lane++; lanes[lane] = p;
+          var b = btn(x.t.title + ', ' + nice(iso(x.d)), null, function () { open = x.t.id; draw(); }, 'lg-tk-key is-' + x.kind.toLowerCase());
+          b.append(el('i'), el('span', null, x.t.title), el('small', null, nice(iso(x.d)))); b.style.left = p + '%'; b.style.top = 14 + lane * 40 + 'px'; if (p > 80) b.classList.add('is-end'); strip.append(b);
+        });
+        strip.style.height = 14 + lanes.length * 40 + 8 + 'px'; wrap.append(strip);
+      }
+      if (!readOnly && keys.type && keys.due) {
+        var form = el('form', 'lg-tk-log'), date = el('input', 'lg-tk-in'), what = el('input', 'lg-tk-in'), kind = 'Event';
+        date.type = 'date'; date.value = iso(now); date.required = true; date.setAttribute('aria-label', 'Date of the entry'); what.placeholder = 'What happened, or what is coming?'; what.maxLength = 200; what.setAttribute('aria-label', 'New timeline entry');
+        var add = el('button', 'lg-mm-btn', 'Add'); add.type = 'submit';
+        var time = el('input', 'lg-tk-in'); time.type = 'time'; time.setAttribute('aria-label', 'Time, if any'); time.hidden = !keys.time;
+        form.append(date, time, what, pick('Entry type', [['Event', 'Event'], ['Appointment', 'Appointment'], ['Meeting', 'Meeting'], ['Milestone', 'Milestone']], kind, function (v) { kind = v; }), add);
+        form.addEventListener('submit', function (e) { e.preventDefault(); var title = what.value.trim(); if (!title || !date.value) return; what.value = ''; var v = { title: title, type: kind, due: date.value, start: date.value, list: listName || '', who: opts.me || '' }; if (kind === 'Milestone') v.days = '0'; v.time = time.value; create(v); var again = box.querySelector('[aria-label="New timeline entry"]'); if (again) again.focus(); });
+        wrap.append(form);
+      }
+      var ol = el('ol', 'lg-tk-days'), month = '', passed = false;
+      function todayLine() { passed = true; var li = el('li', 'lg-tk-today', 'Today \u00b7 ' + nice(iso(now))); ol.append(li); }
+      all.forEach(function (x) {
+        if (!passed && x.d > now) todayLine();
+        var m = new Date(x.d * 864e5).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        if (m !== month) { month = m; ol.append(el('li', 'lg-tk-month', m)); }
+        var li = el('li', 'lg-tk-entry is-' + x.kind.toLowerCase() + (x.d > now ? ' is-ahead' : '')), b = btn('Open: ' + x.t.title, null, function () { open = x.t.id; draw(); }, 'lg-tk-open');
+        var bits = [x.kind === 'Milestone' && yes(x.t.done) ? 'Milestone reached' : x.kind, x.t.list, x.t.who].filter(Boolean).join(' \u00b7 ');
+        b.append(el('span', 'lg-tk-name', x.t.title), el('small', null, bits + (x.t.notes ? ' \u2014 ' + x.t.notes : '')));
+        li.append(el('time', null, nice(iso(x.d)) + (x.t.time ? ' ' + x.t.time : '')), el('i'), b); ol.append(li);
+      });
+      if (!passed && all.length) todayLine();
+      if (!all.length) ol.append(el('li', 'lg-tk-empty', 'Nothing on the timeline yet.'));
+      wrap.append(ol); body.append(wrap);
+    }
     function drawDetail() {
       var t = open && find(open); detail.hidden = !t; if (!t) return;
       var d = D.get(t.id), linked = links(t.after).length > 0; detail.textContent = '';
-      var head = el('div', 'lg-tk-dh'); head.append(el('h4', null, 'Task ' + t.n), btn('Close details', '\u2715', function () { open = null; draw(); })); detail.append(head);
+      var head = el('div', 'lg-tk-dh'); head.append(el('h4', null, (isEvent(t) ? t.type : 'Task ' + t.n)), btn('Close details', '\u2715', function () { open = null; draw(); })); detail.append(head);
       function field(label, k, type, choices) {
         if (!keys[k]) return;
         var w = el('label', 'lg-tk-field'), i;
@@ -290,7 +345,8 @@
         i.disabled = readOnly || ((linked || d.summary) && (k === 'start' || k === 'due')) || (d.summary && k === 'days');
         w.append(i); detail.append(w);
       }
-      field('Title', 'title', 'text'); field('Notes', 'notes', 'area'); field('List', 'list', 'text'); field('Section', 'section', 'text'); field('Assigned', 'who', 'text');
+      if (isEvent(t)) { field('Title', 'title', 'text'); field('Type', 'type', null, ['Event', 'Appointment', 'Meeting', 'Milestone', 'Task']); field('Date', 'due', 'date'); field('Time', 'time', 'time'); field('Notes', 'notes', 'area'); field('List', 'list', 'text'); field('Who', 'who', 'text'); if (!readOnly) detail.append(btn('Delete entry', 'Delete entry', function () { remove(t.id); })); return; }
+      field('Title', 'title', 'text'); field('Type', 'type', null, ['Task', 'Event', 'Appointment', 'Meeting', 'Milestone']); field('Notes', 'notes', 'area'); field('List', 'list', 'text'); field('Section', 'section', 'text'); field('Assigned', 'who', 'text');
       field('Start', 'start', 'date'); field('Due', 'due', 'date'); field('Working days', 'days', 'number'); field('Priority', 'priority', null, ['High', 'Medium', 'Low']); field('Flagged', 'flag', 'check');
       field('Tags', 'tags', 'text'); field('Progress %', 'progress', 'number'); field('Repeat', 'repeat', null, ['Daily', 'Weekly', 'Monthly', 'Yearly']);
       if (d.slack != null) detail.append(el('p', 'lg-tk-empty', d.critical ? 'On the critical path.' : d.slack + ' working days of slack.'));
@@ -327,9 +383,10 @@
     function drawBar() {
       bar.textContent = '';
       var tabs = el('div', 'lg-tk-tabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'View');
-      (opts.views || ['list', 'board', 'gantt']).forEach(function (v) { var b = btn(v.charAt(0).toUpperCase() + v.slice(1) + ' view', v.charAt(0).toUpperCase() + v.slice(1), function () { view = v; draw(); }); b.setAttribute('aria-pressed', String(view === v)); tabs.append(b); });
+      (opts.views || ['list', 'board', 'gantt', 'timeline']).forEach(function (v) { var b = btn(v.charAt(0).toUpperCase() + v.slice(1) + ' view', v.charAt(0).toUpperCase() + v.slice(1), function () { view = v; draw(); }); b.setAttribute('aria-pressed', String(view === v)); tabs.append(b); });
       bar.append(el('h3', null, listName != null ? listName : SMART.filter(function (s) { return s[0] === smart; })[0][1]), tabs);
-      if (view !== 'gantt') bar.append(pick('Group by', GROUPS, groupBy, function (v) { groupBy = v; draw(); }));
+      if (view === 'timeline') { var chips = el('div', 'lg-tk-tabs'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Show'); KINDS.forEach(function (k) { var b = btn('Show ' + k, k, function () { if (hide.has(k)) hide.delete(k); else hide.add(k); draw(); }); b.setAttribute('aria-pressed', String(!hide.has(k))); chips.append(b); }); bar.append(chips); }
+      else if (view !== 'gantt') bar.append(pick('Group by', GROUPS, groupBy, function (v) { groupBy = v; draw(); }));
       else {
         var cr = btn('Critical path', 'Critical path', function () { critical = !critical; draw(); }); cr.setAttribute('aria-pressed', String(critical)); bar.append(cr);
         bar.append(pick('Zoom', [['26', 'Days'], ['12', 'Weeks'], ['5', 'Months']], String(dayW), function (v) { dayW = Number(v); draw(); }));
@@ -344,8 +401,8 @@
       var sc = body.querySelector('.lg-tk-gscroll, .lg-tk-board'), left = sc ? sc.scrollLeft : 0, typed = a && a.classList.contains('lg-tk-add') ? a.value : '';
       read(); drawSide(); drawBar(); body.textContent = '';
       var list = T.filter(matches);
-      if (view !== 'gantt' && listName == null && smart !== 'done' && smart !== 'all') list = list.filter(function (t) { return !yes(t.done); });
-      (view === 'board' ? drawBoard : view === 'gantt' ? drawGantt : drawList)(list);
+      if (view !== 'gantt' && view !== 'timeline' && listName == null && smart !== 'done' && smart !== 'all') list = list.filter(function (t) { return !yes(t.done); });
+      (view === 'board' ? drawBoard : view === 'gantt' ? drawGantt : view === 'timeline' ? drawTimeline : drawList)(list);
       drawDetail();
       var s2 = body.querySelector('.lg-tk-gscroll, .lg-tk-board'); if (s2) s2.scrollLeft = left;
       var said = engineHost.querySelector('.lg-mm-status').textContent; status.textContent = /^Could not|^Showing/.test(said) ? said : '';

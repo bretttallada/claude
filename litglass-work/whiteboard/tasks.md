@@ -15,3 +15,5 @@ Columns are matched by name: Title, Done, List, Section, Due, Start, Days, Prior
 A task with a predecessor or subtasks is dated by them.
 
 **Not included:** reminders by time or place, notifications, Siri, sharing, comments, attachments, resources and levelling, costs, constraints and deadlines, task calendars, several projects at once, and Project file import. In a SharePoint or other source, link tasks only after they have saved, because new rows get new ids.
+
+**Timeline view:** milestones and events on a date strip, then a dated log with appointments, meetings and completed tasks, with a line at today. Add entries with date, text and type. An *event*, *appointment* or *meeting* is something that happens on a date: it is not ticked off and stays out of the list, board and Gantt. A *milestone* is a zero-day task (or Type = Milestone) and shows in both. Needs columns named Type and, for times and completion dates, Time and Completed.
