@@ -186,26 +186,73 @@
   function typed(columns, rows) { return { columns: columns, rows: rows }; }
   function changed(row, columns) { var o = {}; columns.forEach(function (c) { if (!c.readOnly) o[c.key] = row[c.key] === '' ? null : c.type === 'number' ? Number(row[c.key]) : c.type === 'check' ? /^(true|yes|1)$/i.test(row[c.key]) : row[c.key]; }); return o; }
   function inTurn(list, fn) { return list.reduce(function (p, x) { return p.then(function () { return fn(x); }); }, Promise.resolve()); }
+  function sharePointRequest(site) {
+    var digest = null, until = 0;
+    function json(r) { return r.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : {}; } catch (e) {} if (!r.ok) { var err = d && (d['odata.error'] || d.error); throw new Error((err && err.message && (err.message.value || err.message)) || 'SharePoint answered ' + r.status); } if (!d) throw new Error('SharePoint did not answer with data. Is the page signed in to the site?'); return d; }); }
+    function token() {
+      if (digest && Date.now() < until) return Promise.resolve(digest);
+      return fetch(site + '/_api/contextinfo', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json;odata=nometadata' } }).then(json).then(function (d) { digest = d.FormDigestValue; until = Date.now() + (Number(d.FormDigestTimeoutSeconds) || 600) * 900; return digest; });
+    }
+    return function (method, url, body, headers) {
+      var go = function (h) { return fetch(url, { method: method, credentials: 'same-origin', headers: h, body: body ? JSON.stringify(body) : undefined }).then(json); };
+      if (method === 'GET') return go(headers);
+      return token().then(function (t) { var h = { 'X-RequestDigest': t }; for (var k in headers) h[k] = headers[k]; return go(h); });
+    };
+  }
   LG.tableSources = {
+    /* A list on a SharePoint site. Without o.request, the page's own sign-in is used, which works only on a page served by that site. */
     sharepoint: function (o) {
-      var base = o.site.replace(/\/$/, '') + "/_api/web/lists/getbytitle('" + encodeURIComponent(o.list.replace(/'/g, "''")) + "')", cols, known = new Set();
+      var site = o.site.replace(/\/$/, ''), base = site + "/_api/web/lists/getbytitle('" + encodeURIComponent(o.list.replace(/'/g, "''")) + "')";
+      var send = o.request || sharePointRequest(site), cols, prop = {}, loaded = new Map();
       var T = { Number: 'number', Currency: 'number', DateTime: 'date', Boolean: 'check', Choice: 'choice' };
-      return { kind: 'sharepoint', name: o.list,
+      var JSONH = 'application/json;odata=nometadata';
+      function call(method, url, body, extra) { var h = { Accept: JSONH }; if (body) h['Content-Type'] = JSONH; for (var k in extra) h[k] = extra[k]; return send(method, url, body, h); }
+      /* A date in SharePoint is a moment. It is shown and written as the day in this browser's time zone. */
+      function day(v) { var d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+      function moment(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? new Date(Number(m[1]), m[2] - 1, Number(m[3])).toISOString() : v; }
+      /* Only the cells that differ from what the list holds are sent, so nothing else on the item is touched. */
+      function body(row, before) {
+        var out = {};
+        cols.forEach(function (c) {
+          var v = row[c.key];
+          if (before ? v === before[c.key] : v === '') return;
+          var sent = changed(row, [c])[c.key];
+          if (c.type === 'number' && sent !== null && !isFinite(sent)) throw new Error('"' + v + '" is not a number (' + c.name + ')');
+          out[prop[c.key]] = c.type === 'date' && sent !== null ? moment(sent) : sent;
+        });
+        return out;
+      }
+      var src = { kind: 'sharepoint', name: o.list,
         load: function () {
-          return o.request('GET', base + '/fields?$filter=Hidden eq false and ReadOnlyField eq false').then(function (f) {
+          return call('GET', base + '/fields?$filter=Hidden eq false and ReadOnlyField eq false').then(function (f) {
             cols = f.value.filter(function (x) { return /^(Text|Note|Number|Currency|DateTime|Boolean|Choice)$/.test(x.TypeAsString); }).map(function (x) { return { key: x.InternalName, name: x.Title, type: T[x.TypeAsString] || 'text', choices: x.Choices }; });
-            return o.request('GET', base + '/items?$top=' + MAXR);
+            /* REST renames a property whose internal name starts with an underscore */
+            cols.forEach(function (c) { prop[c.key] = c.key.charAt(0) === '_' ? 'OData_' + c.key : c.key; });
+            return call('GET', base + '/items?$top=' + MAXR);
           }).then(function (d) {
-            known = new Set(d.value.map(function (r) { return String(r.Id); }));
-            return typed(cols, d.value.map(function (r) { var row = { id: String(r.Id) }; cols.forEach(function (c) { var v = r[c.key]; row[c.key] = v == null ? '' : c.type === 'date' ? String(v).slice(0, 10) : String(v); }); return row; }));
+            loaded = new Map();
+            var rows = d.value.map(function (r) { var row = { id: String(r.Id) }; cols.forEach(function (c) { var v = r[prop[c.key]]; row[c.key] = v == null ? '' : c.type === 'date' ? day(v) : String(v); }); loaded.set(row.id, row); return row; });
+            src.more = !!d['odata.nextLink'];
+            return typed(cols, rows);
           });
         },
         save: function (ch) {
           return inTurn(ch.upserts, function (row) {
-            if (known.has(row.id)) return o.request('POST', base + '/items(' + Number(row.id) + ')', changed(row, cols), { 'X-HTTP-Method': 'MERGE', 'If-Match': '*' });
-            return o.request('POST', base + '/items', changed(row, cols)).then(function (made) { ch.ids[row.id] = String(made.Id); known.add(String(made.Id)); });
-          }).then(function () { return inTurn(ch.deletes.filter(function (id) { return known.has(id); }), function (id) { return o.request('POST', base + '/items(' + Number(id) + ')', null, { 'X-HTTP-Method': 'DELETE', 'If-Match': '*' }).then(function () { known.delete(id); }); }); });
+            var before = loaded.get(row.id);
+            if (before) {
+              var diff = body(row, before);
+              if (!Object.keys(diff).length) return null;
+              return call('POST', base + '/items(' + Number(row.id) + ')', diff, { 'X-HTTP-Method': 'MERGE', 'If-Match': '*' }).then(function () { loaded.set(row.id, copy(row)); });
+            }
+            var made = body(row);
+            if (!Object.keys(made).length) return null; /* a blank row waits until something is typed in it */
+            return call('POST', base + '/items', made).then(function (item) { var id = String(item.Id); ch.ids[row.id] = id; var kept = copy(row); kept.id = id; loaded.set(id, kept); });
+          }).then(function () {
+            /* to the recycle bin, so a deletion can be taken back in SharePoint */
+            return inTurn(ch.deletes.filter(function (id) { return loaded.has(id); }), function (id) { return call('POST', base + '/items(' + Number(id) + ')/recycle()').then(function () { loaded.delete(id); }); });
+          });
         } };
+      return src;
     },
     /* columns are passed in: [{ key: logical name, name, type }]. idField is the table's primary key, set its entity set name. */
     dataverse: function (o) {
@@ -362,11 +409,14 @@
       });
       input.addEventListener('blur', function () { end(true); });
     }
+    var was = null; /* the cell that already had focus when the press began: pressing it again edits */
+    scroll.addEventListener('mousedown', function () { was = document.activeElement; });
     scroll.addEventListener('click', function (e) {
       var td = e.target.closest('td[data-r]'); if (!td || editing) return;
-      var r = Number(td.dataset.r), c = Number(td.dataset.c), again = cur[0] === r && cur[1] === c && document.activeElement === td;
+      var r = Number(td.dataset.r), c = Number(td.dataset.c), again = was === td;
       focusCell(r, c); if (again || table.columns[c].type === 'check') edit(r, c);
     });
+    scroll.addEventListener('focusin', function (e) { var td = e.target.closest('td[data-r]'); if (td) cur = [Number(td.dataset.r), Number(td.dataset.c)]; });
     scroll.addEventListener('dblclick', function (e) { var td = e.target.closest('td[data-r]'); if (td) edit(Number(td.dataset.r), Number(td.dataset.c)); });
     scroll.addEventListener('keydown', function (e) {
       var td = e.target.closest('td[data-r]'); if (!td || editing) return;
@@ -436,7 +486,8 @@
     function load() {
       say('Loading\u2026');
       return source.load().then(function (d) {
-        setTable({ id: table.id, name: table.name, columns: d.columns, rows: d.rows, source: { kind: source.kind, name: source.name } }); say('Loaded from ' + source.name);
+        setTable({ id: table.id, name: table.name, columns: d.columns, rows: d.rows, source: { kind: source.kind, name: source.name } });
+        say(source.more ? 'Showing the first ' + d.rows.length + ' rows of ' + source.name + '. The rest are not loaded.' : 'Loaded from ' + source.name);
       }, function (e) { say('Could not load: ' + e.message); });
     }
     var start = opts.table || (opts.tableId && LG.tables.get(opts.tableId)) || { id: opts.tableId, name: source ? source.name : 'Table', columns: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], rows: [{}, {}, {}] };

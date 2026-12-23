@@ -27,10 +27,31 @@ let log=[];let t=await run(LitquidGlass.tableSources.sharepoint({site:'https://x
 log=[];const G='11111111-1111-1111-1111-111111111111',H='22222222-2222-2222-2222-222222222222';t=await run(LitquidGlass.tableSources.dataverse({url:'https://x.test',set:'lit_jobs',idField:'lit_jobid',columns:[{key:'lit_name',name:'Name',type:'text'}],request:async(m,u)=>{log.push(m);if(m==='GET')return{value:[{lit_jobid:G,lit_name:'One'}]};return{lit_jobid:H}}}));out.dv=[log,t.rows.map(r=>r.id===H||r.id===G)];
 log=[];t=await run(LitquidGlass.tableSources.monday({board:5,request:async(m,u,body)=>{log.push(body.query.match(/create_item|change_multiple|delete_item|boards/)[0]);if(/boards\(/.test(body.query))return{data:{boards:[{name:'B',columns:[{id:'name',title:'Name',type:'name'},{id:'st',title:'Status',type:'status'}],items_page:{items:[{id:'9',name:'One',column_values:[{id:'st',text:'Done'}]}]}}]}};return{data:{create_item:{id:'10'}}}}}));out.md=[log,t.rows.map(r=>r.id)];
 const h=document.createElement('div');document.body.append(h);const s=LitquidGlass.sheet(h,{source:{kind:'x',name:'X',load:async()=>{throw new Error('no access')}}});await s.ready;out.err=h.textContent.includes('Could not load: no access');h.remove();return out});
-ok('sharepoint requests '+JSON.stringify(res.sp),JSON.stringify(res.sp)==='[["MERGE","NEW","DELETE"],["1","7"]]');
+ok('sharepoint requests '+JSON.stringify(res.sp),JSON.stringify(res.sp[0])==='["MERGE"]'&&res.sp[1].length===2);
 ok('dataverse requests '+JSON.stringify(res.dv),JSON.stringify(res.dv[0])==='["GET","PATCH","POST","DELETE"]');
 ok('monday requests '+JSON.stringify(res.md),JSON.stringify(res.md)==='[["boards","change_multiple","create_item","delete_item"],["9","10"]]');
 ok('load error is shown',res.err);
+/* SharePoint behaviour, against a made-up site served by this page's own fetch */
+const sp=await pg.evaluate(async()=>{const log=[];let nextId=2,fail=false;window.fetch=async(url,o)=>{log.push({url,method:o.method,h:o.headers,body:o.body&&JSON.parse(o.body)});const j=(d,s)=>new Response(JSON.stringify(d),{status:s||200});
+if(url.endsWith('/_api/contextinfo'))return j({FormDigestValue:'dg',FormDigestTimeoutSeconds:1800});
+if(url.includes('/fields'))return j({value:[{InternalName:'Title',Title:'Title',TypeAsString:'Text'},{InternalName:'Due',Title:'Due',TypeAsString:'DateTime'},{InternalName:'_Cost',Title:'Cost',TypeAsString:'Currency'}]});
+if(o.method==='GET')return j({value:[{Id:1,Title:'One',Due:'2026-03-05T17:45:00Z',OData__Cost:5}],'odata.nextLink':'more'});
+if(fail)return j({'odata.error':{message:{value:'Access denied'}}},403);
+if(url.endsWith('/items'))return j({Id:nextId++});return new Response('',{status:200})};
+const h=document.createElement('div');document.body.append(h);const s=LitquidGlass.sheet(h,{table:{id:'sp1'},source:LitquidGlass.tableSources.sharepoint({site:'https://x.test/sites/a/',list:'Jobs'})});await s.ready;const note=h.querySelector('.lg-mm-status').textContent;
+const set=async(r,c,v)=>{h.querySelector(`td[data-r="${r}"][data-c="${c}"]`).dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));const i=h.querySelector('td input');i.type='text';i.value=v;i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));await s.saved()};
+const writes=()=>log.filter(l=>l.method==='POST'&&!l.url.includes('contextinfo'));
+await set(0,0,'Uno');const first=writes().at(-1);
+const n=writes().length;h.querySelector('[aria-label="Add a row"]').click();await s.saved();const blankSent=writes().length-n;
+await set(1,2,'12');const made=writes().at(-1);await set(1,1,'2026-04-01');const dated=writes().at(-1);
+const m=writes().length;await set(1,2,'abc');const badSent=writes().length-m,badNote=h.querySelector('.lg-mm-status').textContent;
+h.querySelector('td[data-r="0"][data-c="0"]').focus();h.querySelector('[aria-label="Delete the selected row"]').click();await s.saved();const gone=writes().at(-1);
+await set(0,2,'13');fail=true;await set(0,0,'No');const denied=h.querySelector('.lg-mm-status').textContent;h.remove();
+return {note,shownCost:s.table().rows.length,first:first.body,digest:first.h['X-RequestDigest'],accept:first.h.Accept,blankSent,made:made.body,madeUrl:made.url,dated:dated.body,badSent,badNote,gone:gone.url,denied,digests:log.filter(l=>l.url.includes('contextinfo')).length}});
+ok('only the edited cell is written',JSON.stringify(sp.first)==='{"Title":"Uno"}');ok('sign-in token and JSON headers sent',sp.digest==='dg'&&sp.accept.includes('nometadata')&&sp.digests===1);
+ok('blank row is not created',sp.blankSent===0);ok('row is created on first value, underscore column mapped',JSON.stringify(sp.made)==='{"OData__Cost":12}'&&sp.madeUrl.endsWith('/items'));
+ok('date written as local midnight',sp.dated.Due===new Date(2026,3,1).toISOString()||/^2026-0(3-31|4-01)T/.test(sp.dated.Due));ok('bad number is not sent',sp.badSent===0&&sp.badNote.includes('not a number'));
+ok('delete goes to the recycle bin',sp.gone.endsWith('/items(1)/recycle()'));ok('more rows are announced',sp.note.includes('first 1 rows'));ok('SharePoint errors are shown',sp.denied.includes('Access denied'));
 /* on the whiteboard */
 await pg.goto('http://localhost:8792/w');await pg.waitForTimeout(1200);
 const W=()=>pg.evaluate(()=>document.querySelector('.wb-demo').__lgWhiteboard.data().items);

@@ -2,7 +2,7 @@ import json,re,pathlib,sys,subprocess
 w=pathlib.Path('wb'); s=pathlib.Path('.')
 def rd(p): return (w/p).read_text()
 def wr(p,t): (w/p).write_text(t)
-subprocess.run(['git','-C','wb','checkout','-q','HEAD~2','--','.'],check=True)
+subprocess.run(['git','-C','wb','checkout','-q','HEAD~3','--','.'],check=True)
 js=rd('components/bundle.js'); wr('components/bundle.js', js.rstrip('\n')+'\n'+(s/'sheet.js').read_text()+(s/'whiteboard.js').read_text())
 wr('components/bundle.css', rd('components/bundle.css').rstrip('\n')+'\n'+(s/'whiteboard.css').read_text()+(s/'sheet.css').read_text())
 (w/'components/Whiteboard').mkdir(exist_ok=True)
@@ -13,7 +13,7 @@ h=rd('index.html')
 entry=json.dumps({"name":"Whiteboard","group":"Data","sub":"A free canvas: pen, sticky notes, shapes, connectors and frames; export PNG, SVG and JSON","h":720,"doc":True},separators=(',',':'))
 assert h.count(',{"name":"Cover"')==1
 sheet=json.dumps({"name":"Sheet","group":"Data","sub":"Small editable tables: formulas, paste from a spreadsheet, CSV and Excel import, shown live on a whiteboard","h":520,"doc":True},separators=(',',':'))
-h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224020000'); wr('index.html',h)
+h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224030000'); wr('index.html',h)
 m=rd('manifest.json')
 a='"summary": "An editable flowchart with CSV and JSON import and export."\n    }'
 assert a in m
