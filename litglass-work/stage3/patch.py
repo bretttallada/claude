@@ -38,3 +38,20 @@ css = root / 'components/bundle.css'; css.write_text(css.read_text() + (here / '
 </script>
 ''')
 i = root / 'index.html'; t = i.read_text(); assert '?v=20261223000000' in t; i.write_text(t.replace('?v=20261223000000', '?v=20261223120000'))
+import json
+dj = root / 'docs.json'; raw = dj.read_text(); d = json.loads(raw)
+new = """# Playground (theme builder)
+
+Build a theme against a live preview: background (solid, or a linear, radial, waves or nebula gradient with up to six stops), light, glass and button types. Nothing outside the preview changes until Save theme. Saved themes are personal to the browser; move them with the YAML export and import.
+
+- `LitquidGlass.themeBuilder(element)` draws the builder.
+- `LitquidGlass.builder.list()`, `get(id)`, `use(id)`, `remove(id)`, `save(theme)`, `toYaml(theme)`, `fromYaml(text)`, `css(theme, id)`.
+- Saved themes are stored under `litquid:themes` and load wherever the bundle loads.
+- A saved button type applies with `data-lit-type="name"`.
+"""
+for asc in (False, True):
+    old = json.dumps(d['Playground'], ensure_ascii=asc)
+    if raw.count(old) == 1:
+        dj.write_text(raw.replace(old, json.dumps(new, ensure_ascii=asc))); break
+else:
+    raise SystemExit('docs.json: Playground entry not found')
