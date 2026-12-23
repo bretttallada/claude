@@ -3,7 +3,7 @@
 (function () {
   var LG = window.LitquidGlass;
   /* o: list() -> [{ id, name }], show(item), all() */
-  LG.stepper = function (root, cv, o) {
+  LG.boardStepper = function (root, cv, o) {
     var at = -1, box = document.createElement('div'); box.className = 'lg-step'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Move around');
     function b(label, text, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = text; x.title = label; x.setAttribute('aria-label', label); x.addEventListener('click', fn); box.append(x); return x; }
     function go(d) {

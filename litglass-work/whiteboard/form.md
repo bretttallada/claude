@@ -30,3 +30,11 @@ Nothing is written until a person presses Approve. Low-confidence values start u
 - **Outlook actionable messages** need `Action.Http` and a registered sender. Not generated here.
 - **Claude and other chats** do not render Adaptive Cards directly. The route is a hosted connector (MCP) that serves this review screen. Not built yet. Grok and Hatz are unchecked.
 - Cards drop what they cannot express: tabs become headings, show-when rules apply only to the values at the time of creation, ratings become number inputs.
+
+## Layouts and templates
+
+- `def.layout`: `tabs` (default), `sidebar` (tabs at the side) or `steps` (Back and Next, checked a page at a time).
+- `def.header: { icon: 'mail'|'calendar'|'check'|'folder'|'user', subtitle, colour }`, `def.submitText`.
+- Tab `columns: 2` puts sections side by side. Section: `columns`, `span: true`, `style: 'plain'`, `collapsible`, `collapsed`.
+- Field: `span`, `wide`, `style: 'title'` or `'chips'`, `rows`, `after: 'otherKey'` (must be later). Types `checklist` and `files` (file names only; your app uploads).
+- `LitquidGlass.formTemplates`: contact, email, meeting, task, project. `LitquidGlass.form(host, { def: LitquidGlass.formTemplates.email.def, onSubmit, onDraft })`.

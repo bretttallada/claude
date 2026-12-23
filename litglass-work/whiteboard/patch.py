@@ -92,7 +92,7 @@ for name,n,sub_,height in NEW:
     m=m.replace(a,a+',\n    '+json.dumps({"name":name,"group":"Data","summary":sub_+'.'}))
     a='"components/Sheet/preview.html"'; i=m.index(a); ind=m[m.rfind('\n',0,i)+1:i]; m=m.replace(a,a+',\n'+ind+'"components/'+name+'/preview.html"',1)
     d[name]=(s/(n+'.md')).read_text()
-h=re.sub(r'\?v=202612240\d+','?v=20261225160000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
+h=re.sub(r'\?v=202612240\d+','?v=20261225200000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
 raw=rd('docs.json'); wr('docs.json', json.dumps(d,ensure_ascii=False,indent=(2 if raw.startswith('{\n') else None),separators=None if raw.startswith('{\n') else (',',':'))+('\n' if raw.endswith('\n') else ''))
 
 # badge colour shows with or without the glass effect; the player's keys stay inside their own space
@@ -152,3 +152,11 @@ wr('components/bundle.css',rd('components/bundle.css')+open('nav.css').read())
 
 # the settings page wraps the factories, so it goes last
 wr('components/bundle.js',rd('components/bundle.js').rstrip('\n')+'\n'+open('settings.js').read())
+
+css=re.sub(r'corner-shape:\s*squircle(\s*!important)?',lambda m:'corner-shape: var(--lg-cs, superellipse(1.585))'+(m.group(1) or ''),rd('components/bundle.css'))
+wr('components/bundle.css',css+open('shape.css').read())
+import glob
+for f in glob.glob('wb/components/*/preview.html'):
+    t=open(f).read()
+    if re.search(r'corner-shape:\s*squircle',t):
+        open(f,'w').write(re.sub(r'corner-shape:\s*squircle',"corner-shape:var(--lg-cs,superellipse(1.585))",t))

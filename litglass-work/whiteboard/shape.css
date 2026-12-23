@@ -1,0 +1,11 @@
+
+/* ---- corners follow the Shape setting (--glass-shape), squircle unless it says pill ---- */
+:root { --lg-cs: var(--lg-corner, superellipse(1.585)); }
+:root[data-glass-shape="pill"], .lg-stage[data-glass-shape="pill"], .lg-stage[data-lit-shape="pill"], [data-lit-shape="pill"] { --lg-cs: round; }
+.lg-stage[data-glass-shape="squircle"], .lg-stage[data-lit-shape="squircle"], [data-lit-shape="squircle"] { --lg-cs: var(--lg-corner, superellipse(1.585)); }
+:is(.lg-field, .lg-select-trigger, .lg-listbox, .lg-option, .lg-listbox-lens, .lg-pk-field, .lg-pk-pop, .lg-pk-label, .lg-pp-chip, .lg-check-box, .lg-switch, .lg-switch .knob, .lg-form-chip, .lg-form-tabs, .lg-form-tabs button, .lg-btn, .lg-cmd, .lg-cmd-b, .lg-cmd-pop, .lg-ctx, .lg-step, .lg-shell, .lg-form, .lg-cfg) { corner-shape: var(--lg-cs, superellipse(1.585)) !important; }
+:root[data-glass-shape="pill"] .lg-list input[type="checkbox"], .lg-stage[data-glass-shape="pill"] .lg-list input[type="checkbox"] { border-radius: 50%; -webkit-mask: none; mask: none; background: transparent; border: 2px solid var(--c, var(--ring, #2563eb)); }
+:root[data-glass-shape="pill"] .lg-list input[type="checkbox"]:checked, .lg-stage[data-glass-shape="pill"] .lg-list input[type="checkbox"]:checked { background: var(--c, var(--ring, #2563eb)); box-shadow: inset 0 0 0 3px var(--surface, #fff); }
+/* ---- dropdowns and pickers are solid enough to read; set on the settings page ---- */
+:root { --lg-pop-opacity: 98%; }
+.lg-listbox, .lg-pk-pop, .lg-dp-panel, .lg-menu, .lg-cmd-pop, .lg-ctx, .lg-dt-mlist, .lg-gx-scn .lg-listbox { background: color-mix(in srgb, var(--surface, #fff) var(--lg-pop-opacity, 98%), transparent) !important; }

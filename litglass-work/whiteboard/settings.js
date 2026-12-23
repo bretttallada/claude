@@ -39,11 +39,14 @@
     photoAlbum: ['Photo album', [F('mode', 'Opens as', 'select', 'edit', ['edit', 'view']), F('seconds', 'Slideshow seconds per photo', 'number', 4), F('height', 'Height', 'number', 460)]],
     pdfEditor: ['PDF viewer and editor', [F('readOnly', 'View only', 'toggle', false), F('height', 'Height', 'number', 640)]],
     tasks: ['Tasks', [F('view', 'Opens as', 'select', 'list', ['list', 'board', 'gantt', 'timeline']), F('readOnly', 'View only', 'toggle', false)]],
+    popups: ['Dropdowns and pickers', [F('opacity', 'Background opacity %', 'number', 98)]],
     officeViewer: ['Office viewer', [F('title', 'Title', 'text', 'Office document'), F('height', 'Height', 'number', 480)]]
   };
   var saved = {}, listeners = [];
   try { saved = JSON.parse(localStorage.getItem('lg-component-settings')) || {}; } catch (x) {}
-  function keep() { try { localStorage.setItem('lg-component-settings', JSON.stringify(saved)); } catch (x) {} listeners.forEach(function (fn) { fn(saved); }); }
+  function solid() { var v = saved.popups && saved.popups.opacity, r = document.documentElement; if (v === undefined) r.style.removeProperty('--lg-pop-opacity'); else r.style.setProperty('--lg-pop-opacity', Math.max(30, Math.min(100, v)) + '%'); }
+  solid();
+  function keep() { solid(); try { localStorage.setItem('lg-component-settings', JSON.stringify(saved)); } catch (x) {} listeners.forEach(function (fn) { fn(saved); }); }
   var CS = LG.componentSettings = {
     schema: SCHEMA,
     get: function (name) { return assign({}, saved[name] || {}); },
@@ -74,7 +77,7 @@
     var box = el('section', 'lg-cfg'), nav = el('nav', 'lg-cfg-nav'), form = el('div', 'lg-cfg-form'), stage = el('div', 'lg-cfg-preview'), current = names[0], timer = 0;
     nav.setAttribute('aria-label', 'Components'); box.setAttribute('data-lit', 'card'); box.setAttribute('data-lit-frost', '16');
     box.append(nav, form, stage); host.textContent = ''; host.append(box);
-    function preview() { clearTimeout(timer); timer = setTimeout(function () { var h = el('div'); stage.textContent = ''; stage.append(h); if (opts.sample) opts.sample(current, h); }, 120); }
+    function preview() { clearTimeout(timer); timer = setTimeout(function () { var h = el('div'); stage.textContent = ''; stage.append(h); if (current === 'popups') { var d = el('div'); h.append(d); LG.form(d, { def: { tabs: [{ sections: [{ fields: [{ key: 'k', label: 'Open me', type: 'choice', options: ['One', 'Two', 'Three'] }, { key: 'd', label: 'Or a date', type: 'date' }] }] }] } }); } else if (opts.sample) opts.sample(current, h); }, 120); }
     function control(f) {
       var v = CS.get(current)[f.key], row = el('label', 'lg-cfg-row'), text = el('span', null, f.label), c;
       if (v === undefined) v = f.def;

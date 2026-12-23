@@ -1,4 +1,4 @@
-<div class="lg-root" style="padding:12px"><div class="lg-stage is-calm" data-light style="padding:12px;box-sizing:border-box;display:grid;gap:14px"><div id="r" style="max-width:520px"></div><div id="f"></div></div></div>
+<div class="lg-root" style="padding:12px"><div class="lg-stage is-calm" data-light style="padding:12px;box-sizing:border-box;display:grid;gap:14px"><div class="lg-tpl" role="group" aria-label="Templates"></div><div id="g" style="max-width:860px"></div><div id="r" style="max-width:520px"></div><div id="f"></div></div></div>
 <script>(function(){var s=document.querySelector(".lg-stage");if(window.LitquidGlass)LitquidGlass.stage(s,{seed:2})})();</script>
 <script>
 (function(){var LG=window.LitquidGlass;
@@ -6,6 +6,9 @@ var def={title:'Site visit report',tabs:[
 {name:'Visit',sections:[{name:'Details',columns:2,fields:[{key:'client',label:'Client',type:'text',required:true},{key:'date',label:'Visit date',type:'date',required:true},{key:'lead',label:'Lead',type:'person'},{key:'status',label:'Status',type:'choice',options:['On track','At risk','Blocked']},{key:'blocker',label:'What is blocking it',type:'multiline',wide:true,showWhen:{field:'status',equals:'Blocked'},requiredWhen:{field:'status',equals:'Blocked'}},{type:'divider'},{key:'followup',label:'Follow-up needed',type:'toggle'}]}]},
 {name:'Cost',sections:[{name:'Estimate',columns:2,fields:[{key:'estimate',label:'Estimate',type:'currency'},{key:'email',label:'Send to',type:'email'},{key:'trades',label:'Trades',type:'multichoice',options:['Electrical','Joinery','AV']}]}]}]};
 var reply='{"values":{"client":"Northwind Studio","date":"2026-12-21","status":"At risk","followup":true,"estimate":4800,"trades":["Electrical","AV"]},"confidence":{"client":0.98,"date":0.9,"status":0.55,"followup":0.85,"estimate":0.7,"trades":0.8},"evidence":{"status":"we may slip if the fixtures are late","estimate":"about 4.8k for the extra fittings"}}';
+var people=['Alex Sample','Sam Example','Jo Demo'],bar=document.querySelector('.lg-tpl');
+function open(k){Array.from(bar.children).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===k));b.classList.toggle('primary',b.dataset.k===k)});var h=document.createElement('div');document.getElementById('g').textContent='';document.getElementById('g').append(h);LG.form(h,{def:LG.formTemplates[k].def,people:people,onSubmit:function(){},onDraft:function(){}})}
+Object.keys(LG.formTemplates).forEach(function(k){var b=document.createElement('button');b.type='button';b.className='lg-btn sm';b.setAttribute('data-lit','button');b.dataset.k=k;b.textContent=LG.formTemplates[k].name;b.onclick=function(){open(k)};bar.append(b)});open('meeting');
 LG.review(document.getElementById('r'),{def:def,current:{client:'Northwind',status:'On track'},proposal:LG.formAI.parse(def,reply),people:['Alex Sample','Sam Example'],onApprove:function(){}});
 LG.formBuilder(document.getElementById('f'),{def:def,people:['Alex Sample','Sam Example']})})();
 </script>

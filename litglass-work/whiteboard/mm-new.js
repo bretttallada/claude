@@ -306,7 +306,7 @@
       var b = span(), k = view.view.k * Math.min((cv.clientWidth - 40) / (b.w || 1), (cv.clientHeight - 130) / (b.h || 1));
       view.set({ k: Math.max(0.7, Math.min(1.4, k)) }); b = span(); view.set({ x: -b.x, y: -b.y });
     }
-    LG.stepper(rootEl, cv, { list: function () { return shown.filter(function (s) { return s.n.parent === top().id; }).map(function (s) { return { id: s.n.id, name: s.n.label }; }); }, show: function (it) { frame(it.id); }, all: function () { fit(); } });
+    LG.boardStepper(rootEl, cv, { list: function () { return shown.filter(function (s) { return s.n.parent === top().id; }).map(function (s) { return { id: s.n.id, name: s.n.label }; }); }, show: function (it) { frame(it.id); }, all: function () { fit(); } });
     tree.addEventListener('paste', function (e) {
       if (readOnly || editing != null || !map.has(sel)) return;
       var rows = (e.clipboardData.getData('text') || '').split(/\r?\n/).filter(function (l) { return l.trim(); }).slice(0, MAX_NODES - data.nodes.length);

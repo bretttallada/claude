@@ -4,19 +4,19 @@
 .lg-form:not([data-lit-on]) { background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
 .lg-form-title { margin: 0; font-size: 17px; }
 .lg-form-tabs { display: flex; gap: 4px; overflow-x: auto; }
-.lg-form-tabs, .lg-builder-main > .lg-form-tabs { padding: 3px; gap: 2px; justify-self: start; max-width: 100%; border-radius: var(--radius-pill, 999px); background: color-mix(in srgb, var(--foreground, #0b0b0c) 7%, transparent); }
-.lg-form-tabs button, .lg-form-chip, .lg-builder-tools button, .lg-builder-add { flex: none; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill, 999px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.lg-form-chip, .lg-builder-tools button, .lg-builder-add { background: var(--lg-field-fill, #fff); box-shadow: inset 0 0 0 1px var(--lg-field-edge, rgba(20,24,40,.18)); }
-.lg-form-tabs button[aria-selected="true"] { background: var(--surface, #fff); box-shadow: inset 0 0 0 1px var(--lg-field-edge, rgba(20,24,40,.14)); }
-.lg-form-chip[aria-pressed="true"] { background: var(--brand, #e8590c); color: #fff; box-shadow: none; }
+.lg-form-tabs { justify-self: start; max-width: 100%; overflow-x: auto; }
+.lg-form .lg-seg { justify-self: start; max-width: 100%; }
+.lg-seg.is-empty .lg-seg-lens { visibility: hidden; }
+.lg-builder-main > .lg-form-tabs { display: flex; gap: 6px; justify-self: start; }
+.lg-builder-main > .lg-form-tabs button, .lg-builder-tools button, .lg-builder-add { flex: none; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill, 999px); corner-shape: var(--lg-cs, superellipse(1.585)); background: var(--lg-field-fill, #fff); box-shadow: inset 0 0 0 1px var(--lg-field-edge, rgba(20,24,40,.18)); color: inherit; font: inherit; cursor: pointer; }
+.lg-builder-main > .lg-form-tabs button[aria-selected="true"] { background: var(--brand, #e8590c); color: #fff; }
+.lg-form-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lg-form-go, .lg-form-no, .lg-review-foot .lg-btn { justify-self: start; }
 .lg-form .lg-field input, .lg-form .lg-field textarea { flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
 .lg-form .lg-pk { width: 100%; --lg-pp-w: 100%; --lg-dp-w: 100%; min-width: 0; }
 .lg-form .lg-pk > * { max-width: 100%; }
 .lg-builder-side input:not([type="checkbox"]), .lg-builder-side select, .lg-builder-json { box-sizing: border-box; min-height: 34px; padding: 4px 12px; border: 0; border-radius: var(--radius-pill, 999px); background: var(--lg-field-fill, #fff); box-shadow: inset 0 0 0 1px var(--lg-field-edge, rgba(20,24,40,.18)); color: inherit; font: inherit; }
 .lg-builder-json { width: 100%; margin-top: 8px; padding: 12px; border-radius: 18px; corner-shape: squircle; }
-.lg-form fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
-.lg-form legend { padding: 0 0 8px; font-weight: 700; }
 .lg-form-grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px; }
 .lg-form-grid hr { grid-column: 1 / -1; width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border, rgba(20,24,40,.2)); }
 @container (max-width: 520px) { .lg-form-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -55,3 +55,35 @@
 .lg-form .lg-pk-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lg-form .lg-field input, .lg-form .lg-field textarea, .lg-form .lg-pk input { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .lg-form .lg-field.is-multi { padding-bottom: 12px; }
+/* header, layouts and sections */
+.lg-form { --form-c: var(--brand, #e8590c); }
+.lg-form-head { display: flex; align-items: center; gap: 12px; }
+.lg-form-head small { display: block; }
+.lg-form-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; corner-shape: var(--lg-cs, superellipse(1.585)); background: var(--form-c); color: #fff; }
+.lg-form-icon svg { width: 22px; height: 22px; }
+.lg-form-body { display: grid; gap: 12px; min-width: 0; align-items: start; }
+.lg-form-stack { min-width: 0; }
+.lg-form-pane { display: grid; grid-template-columns: repeat(var(--tab-cols, 1), minmax(0, 1fr)); gap: 12px; align-items: start; }
+.lg-form-pane[hidden] { display: none; }
+.lg-form-sec { min-width: 0; padding: 14px; border-radius: 20px; corner-shape: var(--lg-cs, superellipse(1.585)); background: color-mix(in srgb, var(--foreground, #0b0b0c) 4%, transparent); }
+.lg-form-sec.is-plain { padding: 0; background: none; }
+.lg-form-sec.is-wide { grid-column: 1 / -1; }
+.lg-form-sec h4, .lg-form-sec summary { margin: 0 0 10px; font-size: 13px; font-weight: 700; }
+.lg-form-sec summary { cursor: pointer; margin: 0; }
+.lg-form-sec summary + .lg-form-grid { margin-top: 12px; }
+.lg-form.is-sidebar .lg-form-body:has(> .lg-form-tabs) { grid-template-columns: 150px minmax(0, 1fr); }
+.lg-form-foot { display: flex; gap: 8px; flex-wrap: wrap; }
+.lg-form-foot [hidden] { display: none; }
+.lg-form .is-titlefield > .lg-form-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lg-form .lg-field input.is-title { font-size: 18px; font-weight: 700; }
+.lg-form .is-titlefield .lg-field { min-height: 48px; }
+.lg-form-checks, .lg-form-files { display: grid; gap: 6px; justify-items: start; }
+.lg-form-checks > * { justify-self: stretch; }
+.lg-form-check { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.lg-form-check.is-done .lg-check { opacity: .6; text-decoration: line-through; }
+.lg-form-x { border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; opacity: .6; }
+@container (max-width: 620px) { .lg-form-pane { grid-template-columns: minmax(0, 1fr); } .lg-form.is-sidebar .lg-form-body:has(> .lg-form-tabs) { grid-template-columns: minmax(0, 1fr); } .lg-form.is-sidebar .lg-form-tabs { flex-direction: row; } }
+.lg-form.is-sidebar .lg-form-tabs.is-side { display: flex; flex-direction: column; gap: 6px; justify-self: stretch; overflow: visible; }
+.lg-form.is-sidebar .lg-form-tabs.is-side .lg-btn { justify-content: flex-start; width: 100%; }
+.lg-form-tabs.is-steps { pointer-events: none; }
+@container (max-width: 620px) { .lg-form.is-sidebar .lg-form-tabs.is-side { flex-direction: row; overflow-x: auto; } .lg-form.is-sidebar .lg-form-tabs.is-side .lg-btn { width: auto; } }

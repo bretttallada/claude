@@ -1029,7 +1029,7 @@
       var b = bounds([n], map), k = Math.max(MIN_K, Math.min(MAX_K, 1.8, (cv.clientWidth - 40) / (b.w || 1), (cv.clientHeight - 130) / (b.h || 1)));
       view.set({ k: k, x: -(b.x + b.w / 2) * k, y: -(b.y + b.h / 2) * k });
     }
-    LG.stepper(rootEl, cv, { list: tour, show: function (it) { zoomTo(it.n); }, all: function () { fit(); } });
+    LG.boardStepper(rootEl, cv, { list: tour, show: function (it) { zoomTo(it.n); }, all: function () { fit(); } });
 
     /* ----- pictures, import and export ----- */
     function addImage(f) {

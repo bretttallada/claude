@@ -10,7 +10,7 @@ const go=async(n,w)=>{await pg.goto('http://localhost:8800/p/'+n);await pg.waitF
 const wide=async n=>{const o=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(n+' fits the screen',o<=1,o);await pg.screenshot({path:'p-'+n+'.png'})};
 await pg.goto('http://localhost:8800/p/ComponentSettings');await pg.waitForTimeout(1200);
 const nav=n=>pg.locator('.lg-cfg-nav button',{hasText:n}).click();
-ok('eight components',await pg.locator('.lg-cfg-nav button').count()===8);
+ok('nine entries',await pg.locator('.lg-cfg-nav button').count()===9);
 await pg.fill('.lg-cfg [aria-label="Label text"]','Lobby dim');await pg.locator('.lg-cfg [aria-label="Label text"]').press('Tab');await pg.click('.lg-cfg [aria-label="#0d9488"]');await pg.waitForTimeout(400);
 ok('slider takes label and colour',(await pg.locator('.lg-cfg-preview .lg-slider-head span').textContent())==='Lobby dim'&&(await pg.locator('.lg-cfg-preview .lg-slider').evaluate(e=>e.style.getPropertyValue('--brand')))==='#0d9488');
 await pg.locator('.lg-cfg-preview [role=slider]').focus();await pg.keyboard.press('End');ok('slider moves',(await pg.locator('.lg-cfg-preview output').textContent())==='100');
