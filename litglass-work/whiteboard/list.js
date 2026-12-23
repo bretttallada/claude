@@ -24,19 +24,20 @@
   LG.listWidget = function (host, opts) {
     if (host.__lgList) return host.__lgList;
     opts = opts || {};
-    var size = SIZES[opts.size] ? opts.size : 'm', S = SIZES[size], showDone = false, more = false, readOnly = !!opts.readOnly;
+    var size = SIZES[opts.size] ? opts.size : 'm', S = SIZES[size], showDone = !!opts.showDone, more = false, readOnly = !!opts.readOnly, leaving = new Map(), stay = (opts.linger === undefined ? 5 : opts.linger) * 1000;
     var box = el('section', 'lg-list is-' + size), head = el('div', 'lg-list-head'), title = el('h3'), count = el('span', 'lg-list-count'), list = el('ul'), foot = el('div', 'lg-list-foot'), status = el('div', 'lg-list-status'), engineHost = el('div');
     engineHost.hidden = true; status.setAttribute('role', 'status'); box.setAttribute('data-lit', 'card'); box.setAttribute('data-lit-frost', '16');
     var mark = el(opts.pickLook === false ? 'span' : 'button', 'lg-list-icon'), pop = el('div', 'lg-list-look'), look = { colour: opts.colour || '', icon: opts.icon || 'list' }, key = 'lg-lw-look:' + (opts.tableId || (opts.table && opts.table.id) || '') + '|' + (opts.label || '') + '|' + size;
-    if (opts.pickLook !== false) { try { var kept = JSON.parse(localStorage.getItem(key)); if (kept) { look.colour = kept.colour || look.colour; look.icon = ICONS[kept.icon] ? kept.icon : look.icon; } } catch (e) {} }
+    if (opts.pickLook !== false) { try { var kept = JSON.parse(localStorage.getItem(key)); if (kept) { look.colour = kept.colour || look.colour; look.icon = ICONS[kept.icon] ? kept.icon : look.icon; if (typeof kept.done === 'boolean') showDone = kept.done; } } catch (e) {} }
     function wear() { if (look.colour) box.style.setProperty('--c', look.colour); mark.textContent = ''; mark.append(glyph(look.icon)); pop.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === look.colour || b.dataset.v === look.icon)); }); }
-    function choose(k, v) { look[k] = v; wear(); try { localStorage.setItem(key, JSON.stringify(look)); } catch (e) {} if (opts.onLook) opts.onLook({ colour: look.colour, icon: look.icon }); }
+    function choose(k, v) { look[k] = v; wear(); try { localStorage.setItem(key, JSON.stringify({ colour: look.colour, icon: look.icon, done: showDone })); } catch (e) {} if (opts.onLook) opts.onLook({ colour: look.colour, icon: look.icon }); }
     if (opts.pickLook !== false) {
       var colours = el('div'), icons = el('div'), custom = el('input'); pop.hidden = true; mark.type = 'button'; mark.setAttribute('aria-label', 'Colour and icon'); mark.title = 'Colour and icon'; mark.setAttribute('aria-expanded', 'false');
       COLOURS.forEach(function (c) { var b = el('button', 'lg-list-swatch'); b.type = 'button'; b.dataset.v = c[1]; b.style.background = c[1]; b.setAttribute('aria-label', c[0]); b.addEventListener('click', function () { choose('colour', c[1]); }); colours.append(b); });
       custom.type = 'color'; custom.value = look.colour || '#2563eb'; custom.setAttribute('aria-label', 'Custom colour'); custom.addEventListener('input', function () { choose('colour', custom.value); }); colours.append(custom);
       Object.keys(ICONS).forEach(function (n) { var b = el('button', 'lg-list-pick'); b.type = 'button'; b.dataset.v = n; b.setAttribute('aria-label', n + ' icon'); b.append(glyph(n)); b.addEventListener('click', function () { choose('icon', n); }); icons.append(b); });
-      pop.append(colours, icons);
+      var always = el('label', 'lg-list-always'), ac = el('input'); ac.type = 'checkbox'; ac.checked = showDone; ac.setAttribute('aria-label', 'Always show completed'); ac.addEventListener('change', function () { showDone = ac.checked; choose('colour', look.colour); draw(); }); always.append(ac, el('span', null, 'Always show completed'));
+      pop.append(colours, icons, always);
       var shut = function () { pop.hidden = true; mark.setAttribute('aria-expanded', 'false'); };
       mark.addEventListener('click', function () { pop.hidden = !pop.hidden; mark.setAttribute('aria-expanded', String(!pop.hidden)); });
       box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { shut(); mark.focus(); } });
@@ -66,16 +67,22 @@
       var sort = opts.sort || (C.due && C.due.key);
       if (sort) rows.sort(function (a, b) { var x = a[sort] || '', y = b[sort] || ''; return (x === '') - (y === '') || x.localeCompare(y, undefined, { numeric: true }); });
       var done = C.done ? rows.filter(function (r) { return yes(r[C.done.key]); }) : [], open = rows.filter(function (r) { return done.indexOf(r) < 0; });
-      var shown = more ? open : open.slice(0, S.rows);
+      /* a task just ticked stays where it was for a few seconds, so it can be unticked */
+      var here = showDone ? open : rows.filter(function (r) { return open.indexOf(r) >= 0 || leaving.has(r.id); });
+      var shown = more ? here : here.slice(0, S.rows);
       if (showDone) shown = shown.concat(done);
       title.textContent = opts.label || t.name; box.setAttribute('aria-label', title.textContent);
       count.textContent = open.length + (C.done ? ' to do' : open.length === 1 ? ' item' : ' items');
       list.textContent = '';
       shown.forEach(function (r) {
-        var li = el('li'), name = r[C.name.key], isDone = C.done && yes(r[C.done.key]); if (isDone) li.className = 'is-done';
+        var li = el('li'), name = r[C.name.key], isDone = C.done && yes(r[C.done.key]); if (isDone) li.className = leaving.has(r.id) && !showDone ? 'is-done is-leaving' : 'is-done';
         if (C.done) {
           var tick = el('input'); tick.type = 'checkbox'; tick.checked = isDone; tick.disabled = readOnly || C.done.readOnly; tick.setAttribute('aria-label', 'Done: ' + name);
-          tick.addEventListener('change', function () { set(r.id, C.done.key, tick.checked ? 'true' : 'false'); }); li.append(tick);
+          tick.addEventListener('change', function () {
+            clearTimeout(leaving.get(r.id)); leaving.delete(r.id);
+            if (tick.checked && stay > 0) leaving.set(r.id, setTimeout(function () { leaving.delete(r.id); draw(); }, stay));
+            set(r.id, C.done.key, tick.checked ? 'true' : 'false');
+          }); li.append(tick);
         }
         var main = el('div', 'lg-list-main'), text = el('button', 'lg-list-name', name); text.type = 'button'; text.disabled = readOnly || C.name.readOnly; text.setAttribute('aria-label', 'Rename: ' + name);
         text.addEventListener('click', function () {

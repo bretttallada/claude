@@ -1,0 +1,10 @@
+
+/* right-click menu */
+.lg-ctx { position: fixed; z-index: 10000; display: grid; min-width: 190px; max-width: 280px; max-height: calc(100vh - 8px); overflow: auto; padding: 5px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 14px; corner-shape: squircle; background: var(--surface, #fff); color: var(--foreground, #0b0b0c); font: 500 13px var(--font-sans, system-ui); }
+.lg-ctx button { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 9px; corner-shape: squircle; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lg-ctx button:hover, .lg-ctx button:focus-visible { background: color-mix(in srgb, var(--foreground, #0b0b0c) 9%, transparent); outline: none; }
+.lg-ctx kbd { font: 11px var(--font-sans, system-ui); color: var(--muted-foreground, #55555e); white-space: nowrap; }
+.lg-ctx hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border, rgba(20,24,40,.16)); }
+:is(.lg-sheet, .lg-pdf, .lg-album, .lg-dxf, .lg-3d, .lg-list, .lg-tk, .lg-mm, .lg-wb):focus { outline: none; }
+.lg-list li.is-leaving { opacity: .6; }
+.lg-list-look .lg-list-always { display: flex; align-items: center; gap: 8px; font-size: 12px; }

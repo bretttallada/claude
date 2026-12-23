@@ -1,0 +1,7 @@
+<div id="m" style="padding:12px"></div>
+<script>
+(function(){var v=window.LitquidGlass.modelViewer(document.getElementById('m'),{height:520});
+v.libraries().then(function(L){var T=L.THREE,g=new T.Group();function part(n,geo,c,x,y,z,rz){var m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.5,metalness:.2}));m.name=n;m.position.set(x,y,z);m.rotation.z=rz||0;g.add(m)}
+part('Base',new T.CylinderGeometry(.55,.6,.12,48),0x2b2f38,0,.06,0);part('Lower arm',new T.CylinderGeometry(.05,.05,1.3,24),0xc9ced8,.2,.7,0,-.32);part('Upper arm',new T.CylinderGeometry(.05,.05,1.1,24),0xc9ced8,.1,1.72,0,.62);part('Elbow',new T.SphereGeometry(.1,24,16),0xe8590c,.41,1.32,0);part('Shade',new T.ConeGeometry(.38,.45,48,1,true),0xe8590c,-.3,2.1,0,-.5);part('Bulb',new T.SphereGeometry(.13,24,16),0xffe9a8,-.36,1.98,0);
+g.children[4].material.side=T.DoubleSide;v.show(g,'Sample desk lamp')})})();
+</script>

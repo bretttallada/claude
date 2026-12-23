@@ -1,0 +1,10 @@
+
+/* glass shell: one rounded container, soft see-through panels inside it */
+.lg-shell { box-sizing: border-box; padding: 14px; border-radius: 26px; corner-shape: squircle !important; }
+.lg-shell:not([data-lit-on]) { background-color: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
+.lg-shell .lg-cmd, .lg-shell :is(.lg-dxf-layers, .lg-3d-parts, .lg-pdf-rail, .lg-pdf-pad, .lg-tk-side, .lg-tk-detail) { background: color-mix(in srgb, var(--surface, #fff) 62%, transparent); border-color: color-mix(in srgb, var(--foreground, #0b0b0c) 9%, transparent); }
+.lg-shell :is(.lg-album-stage, .lg-pdf-view) { background: color-mix(in srgb, var(--foreground, #0b0b0c) 5%, transparent); border-color: color-mix(in srgb, var(--foreground, #0b0b0c) 9%, transparent); }
+.lg-shell.lg-list { background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
+.lg-shell.lg-album.is-viewing { background: #101114; }
+.lg-sheet > .lg-cmd { background: color-mix(in srgb, var(--surface, #fff) 62%, transparent); }
+.lg-ctx { border-radius: 16px; }

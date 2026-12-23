@@ -1,0 +1,12 @@
+
+/* ================= ModelViewer ================= */
+.lg-3d { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-family: var(--font-sans, system-ui); color: var(--foreground, #0b0b0c); }
+.lg-3d-body { display: flex; gap: 8px; height: 560px; min-width: 0; }
+.lg-3d-parts { flex: none; width: 170px; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; corner-shape: squircle; background: var(--surface, #fff); font-size: 13px; }
+.lg-3d-parts[hidden] { display: none; }
+.lg-3d-parts label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+.lg-3d-parts label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-3d-view { position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; corner-shape: squircle; }
+.lg-3d-view:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+.lg-3d-view canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.lg-cmd-b[hidden] { display: none; }
