@@ -69,6 +69,9 @@
   function field(input, multi) { var w = lit(el('div', 'lg-field' + (multi ? ' is-multi' : '')), 'track'); w.append(input); return w; }
   function pad(n) { return ('0' + n).slice(-2); }
   function toDate(v) { var m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : undefined; }
+  var errSeq = 0;
+  /* tie an error to its control for screen readers */
+  function mark_(row, id) { var c = row.querySelector('input:not([type="file"]), textarea, .lg-select-trigger, .lg-pk-field, [role="switch"], [role="radiogroup"], [role="group"]'); if (!c) return; if (id) { c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', id); } else { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); } }
   function words(v) { return empty(v) ? '\u2014' : Array.isArray(v) ? v.map(function (x) { return x && x.text !== undefined ? (x.done ? '\u2611 ' : '\u2610 ') + x.text : x; }).join(', ') : v === true ? 'Yes' : v === false ? 'No' : String(v); }
   function control(f, value, people, readOnly, change) {
     var c, label = f.label;
@@ -125,7 +128,7 @@
   /* opts: def, data, people [names], readOnly, submitText, onChange(data), onSubmit(data) */
   LG.form = function (host, opts) {
     opts = opts || {};
-    var def = opts.def || { tabs: [] }, goNext = null, data = JSON.parse(JSON.stringify(opts.data || {})), tab = 0, people = opts.people || [], rows = [];
+    var def = opts.def || { tabs: [] }, goNext = null, busy = false, note = null, data = JSON.parse(JSON.stringify(opts.data || {})), tab = 0, people = opts.people || [], rows = [];
     fields(def).forEach(function (f) { if (data[f.key] === undefined && f.default !== undefined) data[f.key] = f.default; });
     var box = el('form', 'lg-form'); box.noValidate = true; box.setAttribute('data-lit', 'card'); box.setAttribute('data-lit-frost', '16'); host.textContent = ''; host.append(box);
     function rules() { rows.forEach(function (r) { r.row.hidden = !shown(r.f, data); r.mark.hidden = !(r.f.required || (r.f.requiredWhen && rule(r.f.requiredWhen, data))); }); }
@@ -156,8 +159,8 @@
             var row = el('div', 'lg-form-field' + (f.wide ? ' is-wide' : '') + (f.type === 'toggle' ? ' is-toggle' : '') + (f.style === 'title' ? ' is-titlefield' : '')), lab = el('span', 'lg-form-label', f.label), mark = el('b', null, ' *'), err = el('span', 'lg-form-error');
             if (f.span) row.style.gridColumn = 'span ' + Math.min(f.span, s.columns || 1);
             lab.append(mark); err.setAttribute('role', 'alert');
-            row.append(lab, control(f, data[f.key], people, opts.readOnly || f.readOnly, function (v) { data[f.key] = v; err.textContent = ''; rules(); if (opts.onChange) opts.onChange(data); }));
-            if (f.help) row.append(el('small', null, f.help)); row.append(err); grid.append(row); rows.push({ f: f, row: row, mark: mark, err: err, tab: n, sec: sec });
+            row.append(lab, control(f, data[f.key], people, opts.readOnly || f.readOnly, function (v) { data[f.key] = v; err.textContent = ''; mark_(row, ''); if (note) note.textContent = ''; rules(); if (opts.onChange) opts.onChange(data); }));
+            if (f.help) row.append(el('small', null, f.help)); err.id = 'lg-err-' + (++errSeq); row.append(err); grid.append(row); rows.push({ f: f, row: row, mark: mark, err: err, tab: n, sec: sec });
           });
           sec.append(grid); pane.append(sec);
         });
@@ -174,17 +177,28 @@
       if (go) foot.append(go);
       if (!opts.readOnly && opts.onDraft) foot.append(gbtn('', 'Save draft', function () { opts.onDraft(values()); }));
       if (foot.children.length) box.append(foot);
+      note = null; if (go) { note = el('div', 'lg-form-note'); note.setAttribute('role', 'status'); box.append(note); }
       show(tab);
       rules();
     }
+    /* onSubmit may return a message, or a promise of one; the button waits so nothing is sent twice */
+    function send() {
+      var go = box.querySelector('.lg-form-go');
+      function end(text, failed) { busy = false; box.removeAttribute('aria-busy'); if (go) go.disabled = false; if (note) { note.textContent = text || ''; note.classList.toggle('is-failed', !!failed); } }
+      function lost(e) { end('Not sent' + (e && e.message ? ': ' + e.message : '') + '. Your entries are kept.', true); }
+      var r; try { r = opts.onSubmit(values()); } catch (e) { return lost(e); }
+      if (!r || typeof r.then !== 'function') return end(typeof r === 'string' ? r : '');
+      busy = true; box.setAttribute('aria-busy', 'true'); if (go) go.disabled = true; if (note) { note.textContent = 'Sending\u2026'; note.classList.remove('is-failed'); }
+      r.then(function (text) { end(typeof text === 'string' ? text : 'Sent'); }, lost);
+    }
     function validate(only) {
       var first = null;
-      rows.forEach(function (r) { if (only !== undefined && r.tab !== only) return; var m = shown(r.f, data) ? check(r.f, data) : ''; r.err.textContent = m; if (m && !first) first = r; });
+      rows.forEach(function (r) { if (only !== undefined && r.tab !== only) return; var m = shown(r.f, data) ? check(r.f, data) : ''; r.err.textContent = m; mark_(r.row, m ? r.err.id : ''); if (m && !first) first = r; });
       if (first) { var t = box.querySelector('.lg-form-tabs'); if (t) t.querySelectorAll('button')[first.tab].click(); if (first.sec.tagName === 'DETAILS') first.sec.open = true; var i = first.row.querySelector('input, textarea, button, [tabindex]'); if (i) i.focus(); }
       return !first;
     }
     function values() { var out = {}; fields(def).forEach(function (f) { if (shown(f, data) && data[f.key] !== undefined) out[f.key] = data[f.key]; }); return out; }
-    box.addEventListener('submit', function (e) { e.preventDefault(); if (goNext && !goNext.hidden) return goNext.click(); if (validate() && opts.onSubmit) opts.onSubmit(values()); });
+    box.addEventListener('submit', function (e) { e.preventDefault(); if (goNext && !goNext.hidden) return goNext.click(); if (!busy && validate() && opts.onSubmit) send(); });
     draw();
     return { el: box, values: values, validate: function () { return validate(); }, set: function (d) { data = JSON.parse(JSON.stringify(d || {})); draw(); }, setDef: function (d) { def = d; tab = 0; draw(); } };
   };

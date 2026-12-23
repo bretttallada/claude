@@ -87,3 +87,7 @@
 .lg-form.is-sidebar .lg-form-tabs.is-side .lg-btn { justify-content: flex-start; width: 100%; }
 .lg-form-tabs.is-steps { pointer-events: none; }
 @container (max-width: 620px) { .lg-form.is-sidebar .lg-form-tabs.is-side { flex-direction: row; overflow-x: auto; } .lg-form.is-sidebar .lg-form-tabs.is-side .lg-btn { width: auto; } }
+.lg-form-note:empty { display: none; }
+.lg-form-note { font-size: 13px; font-weight: 600; }
+.lg-form-note.is-failed { color: var(--destructive, #be123c); }
+.lg-form [aria-invalid="true"] { outline: 2px solid var(--destructive, #be123c); outline-offset: 1px; }

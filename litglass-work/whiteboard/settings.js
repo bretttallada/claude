@@ -39,6 +39,11 @@
     photoAlbum: ['Photo album', [F('mode', 'Opens as', 'select', 'edit', ['edit', 'view']), F('seconds', 'Slideshow seconds per photo', 'number', 4), F('height', 'Height', 'number', 460)]],
     pdfEditor: ['PDF viewer and editor', [F('readOnly', 'View only', 'toggle', false), F('height', 'Height', 'number', 640)]],
     tasks: ['Tasks', [F('view', 'Opens as', 'select', 'list', ['list', 'board', 'gantt', 'timeline']), F('readOnly', 'View only', 'toggle', false)]],
+    mindMap: ['Mind map', [F('readOnly', 'View only', 'toggle', false), F('height', 'Height', 'number', 440)], '--lg-mm-h'],
+    flowchart: ['Flowchart', [F('readOnly', 'View only', 'toggle', false), F('height', 'Height', 'number', 500)], '--lg-fc-h'],
+    whiteboard: ['Whiteboard', [F('readOnly', 'View only', 'toggle', false), F('height', 'Height', 'number', 540)], '--lg-wb-h'],
+    sheet: ['Sheet', [F('readOnly', 'View only', 'toggle', false), F('height', 'Table height', 'number', 320)], '--lg-sheet-h'],
+    chart: ['Charts', [F('colour', 'First series colour', 'colour', ''), F('height', 'Height', 'number', 240), F('legend', 'Show the legend', 'toggle', true), F('table', 'Data table', 'select', 'toggle', ['toggle', 'visible'])]],
     popups: ['Dropdowns and pickers', [F('opacity', 'Background opacity %', 'number', 98)]],
     officeViewer: ['Office viewer', [F('title', 'Title', 'text', 'Office document'), F('height', 'Height', 'number', 480)]]
   };
@@ -67,7 +72,12 @@
   };
   Object.keys(SCHEMA).forEach(function (name) {
     var make = LG[name]; if (!make) return;
-    LG[name] = function (host, opts) { return make.call(this, host, CS.apply(name, opts)); };
+    LG[name] = function (host, opts) {
+      var o = CS.apply(name, opts), css = SCHEMA[name][2];
+      if (css && o && o.height) host.style.setProperty(css, o.height + 'px');
+      if (name === 'chart' && o && o.colour && !o.colors) o = assign(assign({}, o), { colors: [o.colour] });
+      return make.call(this, host, o);
+    };
   });
 
   /* opts: components [names], forUser (only what the developer opened up, without that switch), sample(name, host) */

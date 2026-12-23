@@ -38,3 +38,5 @@ Nothing is written until a person presses Approve. Low-confidence values start u
 - Tab `columns: 2` puts sections side by side. Section: `columns`, `span: true`, `style: 'plain'`, `collapsible`, `collapsed`.
 - Field: `span`, `wide`, `style: 'title'` or `'chips'`, `rows`, `after: 'otherKey'` (must be later). Types `checklist` and `files` (file names only; your app uploads).
 - `LitquidGlass.formTemplates`: contact, email, meeting, task, project. `LitquidGlass.form(host, { def: LitquidGlass.formTemplates.email.def, onSubmit, onDraft })`.
+
+`onSubmit(values)` may return a message, or a promise of one. While the promise is pending the submit button is off; if it rejects, the form says it was not sent and keeps the entries. Invalid fields carry `aria-invalid` and point at their error.
