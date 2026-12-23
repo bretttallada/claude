@@ -52,6 +52,18 @@ ok('only the edited cell is written',JSON.stringify(sp.first)==='{"Title":"Uno"}
 ok('blank row is not created',sp.blankSent===0);ok('row is created on first value, underscore column mapped',JSON.stringify(sp.made)==='{"OData__Cost":12}'&&sp.madeUrl.endsWith('/items'));
 ok('date written as local midnight',sp.dated.Due===new Date(2026,3,1).toISOString()||/^2026-0(3-31|4-01)T/.test(sp.dated.Due));ok('bad number is not sent',sp.badSent===0&&sp.badNote.includes('not a number'));
 ok('delete goes to the recycle bin',sp.gone.endsWith('/items(1)/recycle()'));ok('more rows are announced',sp.note.includes('first 1 rows'));ok('SharePoint errors are shown',sp.denied.includes('Access denied'));
+const gr=await pg.evaluate(async()=>{const log=[];window.fetch=async(url,o)=>{log.push({url,method:o.method,h:o.headers,body:o.body&&JSON.parse(o.body)});const j=(d,s)=>new Response(JSON.stringify(d),{status:s||200});
+if(o.method==='DELETE')return new Response(null,{status:204});if(url.endsWith('/sites/x.test:/sites/jobs'))return j({id:'x.test,1,2'});
+if(url.endsWith('/columns'))return j({value:[{name:'Title',displayName:'Title',text:{}},{name:'Due',displayName:'Due',dateTime:{}},{name:'Qty',displayName:'Qty',number:{}},{name:'Tags',displayName:'Tags',choice:{displayAs:'checkBoxes'}},{name:'Modified',displayName:'M',readOnly:true,dateTime:{}}]});
+if(o.method==='GET')return j({value:[{id:'1',fields:{Title:'One',Qty:2,Due:'2026-03-05T17:45:00Z'}}]});if(o.method==='POST')return j({id:'2'},201);return j({})};
+const h=document.createElement('div');document.body.append(h);const s=LitquidGlass.sheet(h,{table:{id:'g1'},source:LitquidGlass.tableSources.sharepointGraph({site:'https://x.test/sites/jobs/',list:'My Jobs',token:async()=>'tk'})});await s.ready;const cols=s.table().columns.map(c=>c.key).join();
+const set=async(r,c,v)=>{h.querySelector(`td[data-r="${r}"][data-c="${c}"]`).dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));const i=h.querySelector('td input');i.value=v;i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));await s.saved()};
+await set(0,0,'Uno');const patch=log.at(-1);h.querySelector('[aria-label="Add a row"]').click();await s.saved();await set(1,2,'7');const post=log.at(-1);
+h.querySelector('td[data-r="0"][data-c="0"]').focus();h.querySelector('[aria-label="Delete the selected row"]').click();await s.saved();const del=log.at(-1);h.remove();
+return {cols,patch:[patch.method,patch.url,patch.body,patch.h.Authorization],post:[post.method,post.url.endsWith('/lists/My%20Jobs/items'),post.body],del:[del.method,del.url.endsWith('/items/1')]}});
+ok('graph reads the right columns '+gr.cols,gr.cols==='Title,Due,Qty');
+ok('graph update',gr.patch[0]==='PATCH'&&gr.patch[1].endsWith('/x.test,1,2/lists/My%20Jobs/items/1/fields')&&JSON.stringify(gr.patch[2])==='{"Title":"Uno"}'&&gr.patch[3]==='Bearer tk');
+ok('graph create',JSON.stringify(gr.post)==='["POST",true,{"fields":{"Qty":7}}]');ok('graph delete',JSON.stringify(gr.del)==='["DELETE",true]');
 /* on the whiteboard */
 await pg.goto('http://localhost:8792/w');await pg.waitForTimeout(1200);
 const W=()=>pg.evaluate(()=>document.querySelector('.wb-demo').__lgWhiteboard.data().items);

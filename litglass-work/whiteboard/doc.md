@@ -14,4 +14,8 @@ Scenes saves named views (position and zoom) with the board: go to, rename, upda
 
 The Table tool (G) puts a Sheet on the board: a new one, or one the app already has in `LitquidGlass.tables`. Edits show wherever that table appears. Pass `source(descriptor)` in the options to edit tables backed by a service.
 
+Scrolling moves the board, Shift + scroll or a thumb wheel moves it sideways, Ctrl or Cmd + scroll zooms at the pointer, and pressing the wheel drags. The mind map, flowchart and graph explorer do the same.
+
+Selected objects have an opacity slider (10 to 100%), kept in the saved board and in exports.
+
 One person edits at a time. Boards hold up to 2,000 objects. Table definitions for SharePoint and Dataverse are in schema/.

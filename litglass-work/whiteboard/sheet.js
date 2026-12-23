@@ -199,6 +199,9 @@
       return token().then(function (t) { var h = { 'X-RequestDigest': t }; for (var k in headers) h[k] = headers[k]; return go(h); });
     };
   }
+  /* A date in SharePoint is a moment. It is shown and written as the day in this browser's time zone. */
+  function day(v) { var d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function moment(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? new Date(Number(m[1]), m[2] - 1, Number(m[3])).toISOString() : v; }
   LG.tableSources = {
     /* A list on a SharePoint site. Without o.request, the page's own sign-in is used, which works only on a page served by that site. */
     sharepoint: function (o) {
@@ -207,9 +210,6 @@
       var T = { Number: 'number', Currency: 'number', DateTime: 'date', Boolean: 'check', Choice: 'choice' };
       var JSONH = 'application/json;odata=nometadata';
       function call(method, url, body, extra) { var h = { Accept: JSONH }; if (body) h['Content-Type'] = JSONH; for (var k in extra) h[k] = extra[k]; return send(method, url, body, h); }
-      /* A date in SharePoint is a moment. It is shown and written as the day in this browser's time zone. */
-      function day(v) { var d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-      function moment(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? new Date(Number(m[1]), m[2] - 1, Number(m[3])).toISOString() : v; }
       /* Only the cells that differ from what the list holds are sent, so nothing else on the item is touched. */
       function body(row, before) {
         var out = {};
@@ -250,6 +250,62 @@
           }).then(function () {
             /* to the recycle bin, so a deletion can be taken back in SharePoint */
             return inTurn(ch.deletes.filter(function (id) { return loaded.has(id); }), function (id) { return call('POST', base + '/items(' + Number(id) + ')/recycle()').then(function () { loaded.delete(id); }); });
+          });
+        } };
+      return src;
+    },
+    /* The same list through Microsoft Graph, for an app that is not served by SharePoint.
+       o.token() resolves with an access token that has Sites.ReadWrite.All; or pass o.request instead. */
+    sharepointGraph: function (o) {
+      var u = new URL(o.site), path = u.pathname.replace(/^\/|\/$/g, ''), G = 'https://graph.microsoft.com/v1.0/sites/', list, cols, loaded = new Map();
+      var send = o.request || function (method, url, body, headers) {
+        return Promise.resolve().then(o.token).then(function (t) {
+          var h = { Authorization: 'Bearer ' + t }; for (var k in headers) h[k] = headers[k];
+          return fetch(url, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined });
+        }).then(function (r) { return r.text().then(function (text) { var d = {}; try { if (text) d = JSON.parse(text); } catch (e) {} if (!r.ok) throw new Error((d.error && d.error.message) || 'Microsoft Graph answered ' + r.status); return d; }); });
+      };
+      function call(method, url, body) { return send(method, url, body, body ? { 'Content-Type': 'application/json' } : {}); }
+      function fields(row, before) {
+        var out = {};
+        cols.forEach(function (c) {
+          var v = row[c.key];
+          if (before ? v === before[c.key] : v === '') return;
+          var sent = changed(row, [c])[c.key];
+          if (c.type === 'number' && sent !== null && !isFinite(sent)) throw new Error('"' + v + '" is not a number (' + c.name + ')');
+          out[c.key] = c.type === 'date' && sent !== null ? moment(sent) : sent;
+        });
+        return out;
+      }
+      var src = { kind: 'sharepoint', name: o.list,
+        load: function () {
+          return call('GET', G + u.hostname + (path ? ':/' + path.split('/').map(function (p) { return encodeURIComponent(decodeURIComponent(p)); }).join('/') : '')).then(function (site) {
+            list = G + site.id + '/lists/' + encodeURIComponent(o.list);
+            return call('GET', list + '/columns');
+          }).then(function (f) {
+            cols = f.value.filter(function (c) { return !c.hidden && !c.readOnly && (c.text || c.number || c.currency || c.dateTime || c.boolean || (c.choice && c.choice.displayAs !== 'checkBoxes')); })
+              .map(function (c) { return { key: c.name, name: c.displayName, type: c.number || c.currency ? 'number' : c.dateTime ? 'date' : c.boolean ? 'check' : c.choice ? 'choice' : 'text', choices: c.choice && c.choice.choices }; });
+            return call('GET', list + '/items?$expand=fields&$top=' + MAXR);
+          }).then(function (d) {
+            loaded = new Map();
+            var rows = d.value.map(function (item) { var row = { id: String(item.id) }, f = item.fields || {}; cols.forEach(function (c) { var v = f[c.key]; row[c.key] = v == null ? '' : c.type === 'date' ? day(v) : String(v); }); loaded.set(row.id, row); return row; });
+            src.more = !!d['@odata.nextLink'];
+            return typed(cols, rows);
+          });
+        },
+        save: function (ch) {
+          function item(id) { return list + '/items/' + encodeURIComponent(id); }
+          return inTurn(ch.upserts, function (row) {
+            var before = loaded.get(row.id);
+            if (before) {
+              var diff = fields(row, before);
+              if (!Object.keys(diff).length) return null;
+              return call('PATCH', item(row.id) + '/fields', diff).then(function () { loaded.set(row.id, copy(row)); });
+            }
+            var made = fields(row);
+            if (!Object.keys(made).length) return null;
+            return call('POST', list + '/items', { fields: made }).then(function (it) { var id = String(it.id); ch.ids[row.id] = id; var kept = copy(row); kept.id = id; loaded.set(id, kept); });
+          }).then(function () {
+            return inTurn(ch.deletes.filter(function (id) { return loaded.has(id); }), function (id) { return call('DELETE', item(id)).then(function () { loaded.delete(id); }); });
           });
         } };
       return src;

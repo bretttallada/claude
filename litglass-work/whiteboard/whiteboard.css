@@ -73,3 +73,4 @@
   .lg-wb .lg-mm-cv { flex: none; height: var(--lg-wb-h, 460px); }
 }
 @media (forced-colors: active) { .lg-wb-item:is(.is-note, .is-frame) { border: 1px solid CanvasText; } .lg-wb-item .is-shape { stroke: CanvasText; fill: Canvas; } .lg-wb-wire .is-line, .lg-wb-item .is-line { stroke: CanvasText; } .lg-wb-tool[aria-pressed="true"] { outline: 2px solid Highlight; } }
+.lg-wb-ctx .lg-wb-op { width: 90px; accent-color: var(--ring, #2563eb); cursor: pointer; }

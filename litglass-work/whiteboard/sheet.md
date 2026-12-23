@@ -19,11 +19,12 @@ Every sheet is kept in `LitquidGlass.tables` (`put`, `get`, `list`, `watch`), so
 
 ```js
 LitquidGlass.tableSources.sharepoint({ site, list, request })   // request is optional
+LitquidGlass.tableSources.sharepointGraph({ site, list, token })   // or request
 LitquidGlass.tableSources.dataverse({ url, set, idField, columns, request })
 LitquidGlass.tableSources.monday({ board, request })
 ```
 
-`request(method, url, body, headers)` is yours: it signs in, sends and returns parsed JSON. These three have only been run against made-up replies. Columns and names belong to the service, so a sourced table cannot add or remove columns. Undo of a deleted row adds it again as a new record.
+`request(method, url, body, headers)` is yours: it signs in, sends and returns parsed JSON. These have only been run against made-up replies. Columns and names belong to the service, so a sourced table cannot add or remove columns. Undo of a deleted row adds it again as a new record.
 
 ## SharePoint
 
@@ -53,3 +54,21 @@ To show the list on a whiteboard, give the board `source: () => yourSource`, ope
 - The last save wins: a change someone else made to the same cell is overwritten.
 - Dates show in the browser's time zone, without the time.
 - The first 500 items are loaded.
+
+## SharePoint from a separate web app
+
+`sharepointGraph` goes through Microsoft Graph, so it works on any web page, a SharePoint one included. Register the app in Microsoft Entra ID as a single-page application, add its address as a redirect URI, and give it the delegated permission `Sites.ReadWrite.All` (an admin may need to consent). With `@azure/msal-browser`:
+
+```js
+const msalApp = await msal.createStandardPublicClientApplication({ auth: {
+  clientId: '<app id>', authority: 'https://login.microsoftonline.com/<tenant id>', redirectUri: location.origin } });
+const scopes = ['https://graph.microsoft.com/Sites.ReadWrite.All'];
+let account = msalApp.getAllAccounts()[0];
+if (!account) account = (await msalApp.loginPopup({ scopes })).account;   // call from a button click
+const token = async () => (await msalApp.acquireTokenSilent({ scopes, account })).accessToken;
+
+LitquidGlass.sheet(host, { table: { id: 'sp-fixtures', name: 'Fixtures' },
+  source: LitquidGlass.tableSources.sharepointGraph({ site: 'https://contoso.sharepoint.com/sites/jobs', list: 'Fixtures', token }) });
+```
+
+The column and saving rules above apply, except that how Graph handles a deleted item (recycle bin or not) has not been confirmed: try it on a test list first. `list` is the list's title or id. This has only run against made-up replies.
