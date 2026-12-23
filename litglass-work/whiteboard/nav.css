@@ -1,0 +1,9 @@
+
+.lg-step { position: absolute; z-index: 7; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 2px; max-width: calc(100% - 66px); padding: 4px; border: 1px solid var(--border, rgba(20,24,40,.18)); border-radius: 14px; corner-shape: squircle; background: var(--surface, #fff); color: var(--foreground, #0b0b0c); cursor: default; }
+.lg-step button { min-width: 36px; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; corner-shape: squircle; background: transparent; color: inherit; font: 600 13px var(--font-sans, system-ui); cursor: pointer; }
+.lg-step button:not(.lg-step-name) { font-size: 22px; line-height: 1; }
+.lg-step button:hover { background: color-mix(in srgb, var(--foreground, #0b0b0c) 8%, transparent); }
+.lg-step-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 !important; max-width: 180px; }
+@media (max-width: 640px) {
+  .lg-mm:not(.lg-wb) .lg-mm-mini { left: 8px !important; right: 58px; top: auto !important; bottom: 60px !important; transform: none !important; flex-wrap: wrap; justify-content: center; }
+}

@@ -900,7 +900,7 @@
       };
     }
     cv.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.lg-mm-zoom, .lg-wb-ctx, .lg-wb-input')) return;
+      if (e.target.closest('.lg-mm-zoom, .lg-wb-ctx, .lg-wb-input, .lg-step')) return;
       /* Apple Pencil and other styluses: the pen always wins over a hand on the screen */
       if (e.pointerType === 'pen') {
         pencil = true; penDown = e.pointerId;
@@ -915,6 +915,15 @@
       /* once a pencil has been used, a finger moves the board instead of drawing */
       if (pencil && e.pointerType === 'touch' && (tool === 'pen' || tool === 'highlight')) return;
       if (tool === 'hand' || space || e.button === 1) { if (e.button === 1) e.preventDefault(); return; }
+      /* a finger on empty board, or inside a frame that is not picked, moves the board; a tap there picks or clears */
+      if (e.pointerType === 'touch' && tool === 'select' && !(e.target.dataset && (e.target.dataset.corner || e.target.dataset.dir))) {
+        var under = hit(e.target);
+        if (!under || (map.get(under).type === 'frame' && !sel.has(under))) {
+          var x0 = e.clientX, y0 = e.clientY, id0 = e.pointerId;
+          var up = function (u) { if (u.pointerId !== id0) return; cv.removeEventListener('pointerup', up, true); if (Math.hypot(u.clientX - x0, u.clientY - y0) < 8 && !pinch) select(under ? [under] : []); };
+          cv.addEventListener('pointerup', up, true); panel.hidden = true; return;
+        }
+      }
       e.stopImmediatePropagation();
       if (e.button || op) return;
       e.preventDefault(); panel.hidden = true;
@@ -948,7 +957,8 @@
       /* the capture above retargets the event, so look at what is under the pointer */
       var id = hit(document.elementFromPoint(e.clientX, e.clientY));
       if (id && map.get(id).type === 'table') { openTable(id); return; }
-      if (id && map.get(id).type !== 'frame') { edit(id); return; }
+      if (id && map.get(id).type === 'frame') { fit([map.get(id)]); return; }
+      if (id) { edit(id); return; }
       var p = world(local(e)), z = sizeOf('note'), n = make('note', [p[0] - z[0] / 2, p[1] - z[1] / 2], z[0], z[1]);
       if (add(n, 'Added')) { select([n.id]); edit(n.id, true); }
     });
@@ -1008,6 +1018,18 @@
       var b = bounds(list, map), k = Math.max(MIN_K, Math.min(1, (cv.clientWidth - 48) / (b.w || 1), (cv.clientHeight - 48) / (b.h || 1)));
       view.set(list.length ? { k: k, x: -(b.x + b.w / 2) * k, y: -(b.y + b.h / 2) * k } : { k: 1, x: 0, y: 0 });
     }
+
+    /* step through what is on the board, in reading order */
+    function tour() {
+      var list = data.items.filter(function (n) { return n.type !== 'connector' && n.type !== 'pen' && n.type !== 'highlight'; }).map(function (n) { var b = bounds([n], map); return { id: n.id, n: n, x: b.x, y: b.y, name: String(n.text || n.type).split('\n')[0] }; });
+      list.sort(function (a, b) { return (a.n.type === 'frame' ? 0 : 1) - (b.n.type === 'frame' ? 0 : 1) || Math.round(a.y / 90) - Math.round(b.y / 90) || a.x - b.x; });
+      return list;
+    }
+    function zoomTo(n) {
+      var b = bounds([n], map), k = Math.max(MIN_K, Math.min(MAX_K, 1.8, (cv.clientWidth - 40) / (b.w || 1), (cv.clientHeight - 130) / (b.h || 1)));
+      view.set({ k: k, x: -(b.x + b.w / 2) * k, y: -(b.y + b.h / 2) * k });
+    }
+    LG.stepper(rootEl, cv, { list: tour, show: function (it) { zoomTo(it.n); }, all: function () { fit(); } });
 
     /* ----- pictures, import and export ----- */
     function addImage(f) {

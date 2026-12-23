@@ -10,7 +10,7 @@
     lines.setAttribute('class', 'lg-mm-lines'); lines.setAttribute('aria-hidden', 'true');
     var layer = el('div', 'lg-mm-layer'); tree.setAttribute('role', 'tree'); tree.append(layer); cv.append(lines, tree);
     var panel = el('div', 'lg-mm-panel'); panel.hidden = true;
-    var help = el('p', 'lg-mm-help', 'Just type to rename. Tab: child. Enter: next topic. Space: fold. Drag onto a topic to nest it, or above or below to reorder. Paste an indented list to add a whole branch.');
+    var help = el('p', 'lg-mm-help', window.matchMedia('(pointer: coarse)').matches ? 'Tap a topic for its actions. \u2039 \u203A walk the branches. Drag to move, pinch to zoom, double-tap the background to come back.' : 'Just type to rename. Tab: child. Enter: next topic. Space: fold. Drag onto a topic to nest it, or above or below to reorder. Paste an indented list to add a whole branch.');
     var file = el('input'); file.type = 'file'; file.accept = '.csv,.json,text/csv,application/json'; file.hidden = true;
 
     var cmd = LG.commandBar('Mind map');
@@ -181,10 +181,10 @@
     }
     var lastK = 1;
     function paint(v) { if (!data || !shown.length) return; if (v.k !== lastK) { lastK = v.k; layout(); } else position(); }
-    function fit() {
+    function fit(how) {
       if (!cv.clientWidth) return;
       view.set({ k: 1, x: 0, y: 0 });
-      var w = box.x1 - box.x0 + 32, h = box.y1 - box.y0 + 32, k = Math.min(1, cv.clientWidth / w, cv.clientHeight / h);
+      var w = box.x1 - box.x0 + 32, h = box.y1 - box.y0 + 32, k = Math.max(how === 'read' && cv.clientWidth < 640 ? 0.85 : 0, Math.min(1, cv.clientWidth / w, cv.clientHeight / h));
       view.set({ k: k });
       /* too big even at the smallest zoom: keep the central topic in view */
       var wide = box.x1 - box.x0 > cv.clientWidth, tall = box.y1 - box.y0 > cv.clientHeight;
@@ -297,7 +297,16 @@
       node.addEventListener('pointermove', mv); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
     }
 
-    cv.addEventListener('dblclick', function (e) { if (!e.target.closest('.lg-mm-node, button, input, .lg-mm-zoom, .lg-mm-mini')) add(top().id, false); });
+    cv.addEventListener('dblclick', function (e) { if (e.target.closest('.lg-mm-node, button, input, .lg-mm-zoom, .lg-mm-mini, .lg-step')) return; if (window.matchMedia('(pointer: coarse)').matches) fit('read'); else add(top().id, false); });
+    /* step through the branches, each one filling the view */
+    function branch(id) { var ids = new Set([id]), more = true; while (more) { more = false; shown.forEach(function (s) { if (!ids.has(s.n.id) && ids.has(s.n.parent)) { ids.add(s.n.id); more = true; } }); } return shown.filter(function (s) { return ids.has(s.n.id); }); }
+    function frame(id) {
+      select(id); var e = els.get(id); if (e) e.focus({ preventScroll: true });
+      function span() { var l = branch(id), x0 = Math.min.apply(null, l.map(function (s) { return s.cx - s.w / 2; })), x1 = Math.max.apply(null, l.map(function (s) { return s.cx + s.w / 2; })), y0 = Math.min.apply(null, l.map(function (s) { return s.cy - s.h / 2; })), y1 = Math.max.apply(null, l.map(function (s) { return s.cy + s.h / 2; })); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; }
+      var b = span(), k = view.view.k * Math.min((cv.clientWidth - 40) / (b.w || 1), (cv.clientHeight - 130) / (b.h || 1));
+      view.set({ k: Math.max(0.7, Math.min(1.4, k)) }); b = span(); view.set({ x: -b.x, y: -b.y });
+    }
+    LG.stepper(rootEl, cv, { list: function () { return shown.filter(function (s) { return s.n.parent === top().id; }).map(function (s) { return { id: s.n.id, name: s.n.label }; }); }, show: function (it) { frame(it.id); }, all: function () { fit(); } });
     tree.addEventListener('paste', function (e) {
       if (readOnly || editing != null || !map.has(sel)) return;
       var rows = (e.clipboardData.getData('text') || '').split(/\r?\n/).filter(function (l) { return l.trim(); }).slice(0, MAX_NODES - data.nodes.length);
@@ -344,7 +353,7 @@
           if (src.diagram.title) data.diagram.title = str(src.diagram.title);
           index();
         });
-        panel.hidden = true; fit(); focus(top().id);
+        panel.hidden = true; fit('read'); focus(top().id);
       });
       ['id', 'parent', 'label', 'notes', 'colour'].forEach(function (f) {
         var l = el('label', null, f), s = el('select');
@@ -370,12 +379,12 @@
       if (!res.nodes.length) res = check([{ id: newId(), label: 'Central topic' }], guessMap(FIELDS));
       var dg = (d && d.diagram) || {};
       data = { diagram: { id: str(dg.id) || newId(), title: str(dg.title) || 'Mind map', type: 'mindmap', layout: 'both', owner: str(dg.owner), modified: str(dg.modified) }, nodes: res.nodes };
-      epoch++; undo.length = 0; redo.length = 0; sel = null; editing = null; index(); render(); fit();
+      epoch++; undo.length = 0; redo.length = 0; sel = null; editing = null; index(); render(); fit('read');
     }
 
     var wasW = 0;
-    if (window.ResizeObserver) new ResizeObserver(function () { if (!data || cv.clientWidth === wasW) return; wasW = cv.clientWidth; if (editing == null) fit(); }).observe(cv);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (editing == null) { layout(); fit(); } });
+    if (window.ResizeObserver) new ResizeObserver(function () { if (!data || cv.clientWidth === wasW) return; wasW = cv.clientWidth; if (editing == null) fit('read'); }).observe(cv);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (editing == null) { layout(); fit('read'); } });
     setData(opts.data);
 
     return (host.__lgMindMap = { el: rootEl, data: function () { return copy(data); }, setData: setData, importText: importText, fit: fit, toCSV: function () { return toCSV(data); }, select: focus });
