@@ -1,0 +1,22 @@
+const { chromium } = require('playwright'); const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'wb'); const T={'.js':'text/javascript','.css':'text/css','.woff':'font/woff'};
+http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u.startsWith('/p/')){const p=fs.readFileSync(root+'/components/'+u.slice(3)+'/preview.html','utf8');r.writeHead(200,{'content-type':'text/html'});return r.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/components/bundle.css><script src=/components/bundle.js></script><body style="margin:0">'+p)}
+fs.readFile(root+u,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(u)]||'application/octet-stream'});r.end(d)})}).listen(8800,run);
+let fails=0; const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(x)))};
+async function run(){const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pg=await b.newPage({viewport:{width:1200,height:820},acceptDownloads:true}),errs=[];pg.on('pageerror',e=>errs.push(e.message));
+const cdp=await pg.context().newCDPSession(pg);
+const pinch=async(sel,from,to)=>{const bx=await pg.locator(sel).first().boundingBox();const x=bx.x+bx.width/2,y=bx.y+Math.min(bx.height/2,200);const pt=d=>[{x:x-d,y,id:0},{x:x+d,y,id:1}];await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt(from)[0]]});await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pt(from)});for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pt(from+(to-from)*i/8)});await pg.waitForTimeout(16)}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pg.waitForTimeout(500)};
+const go=async(n,w)=>{await pg.goto('http://localhost:8800/p/'+n);await pg.waitForTimeout(w||1500)};
+const wide=async n=>{const o=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(n+' fits the screen',o<=1,o);await pg.screenshot({path:'p-'+n+'.png'})};
+await pg.goto('http://localhost:8800/p/ComponentSettings');await pg.waitForTimeout(1200);
+const nav=n=>pg.locator('.lg-cfg-nav button',{hasText:n}).click();
+ok('eight components',await pg.locator('.lg-cfg-nav button').count()===8);
+await pg.fill('.lg-cfg [aria-label="Label text"]','Lobby dim');await pg.locator('.lg-cfg [aria-label="Label text"]').press('Tab');await pg.click('.lg-cfg [aria-label="#0d9488"]');await pg.waitForTimeout(400);
+ok('slider takes label and colour',(await pg.locator('.lg-cfg-preview .lg-slider-head span').textContent())==='Lobby dim'&&(await pg.locator('.lg-cfg-preview .lg-slider').evaluate(e=>e.style.getPropertyValue('--brand')))==='#0d9488');
+await pg.locator('.lg-cfg-preview [role=slider]').focus();await pg.keyboard.press('End');ok('slider moves',(await pg.locator('.lg-cfg-preview output').textContent())==='100');
+await nav('List widget');await pg.selectOption('.lg-cfg [aria-label="Size"]','l');await pg.waitForTimeout(400);ok('list preview follows',await pg.locator('.lg-cfg-preview .lg-list.is-l').count()===1);await pg.screenshot({path:'cfg.png'});
+await pg.check('.lg-cfg [aria-label="Show these settings to people using the app"]');await pg.click('.lg-cfg button:has-text("Show settings file")');const j=JSON.parse(await pg.locator('.lg-cfg textarea').inputValue());ok('file holds it',j.listWidget.userSettings===true&&j.listWidget.size==='l'&&j.slider.label==='Lobby dim',j);
+for(const n of ['DXF viewer','3D viewer','Photo album','PDF viewer','Tasks','Office viewer']){await nav(n);await pg.waitForTimeout(n==='3D viewer'?2000:800);ok(n+' previews',await pg.locator('.lg-cfg-preview > div > *').count()>0)}
+const u=await pg.evaluate(()=>{const h=document.createElement('div');document.body.append(h);LitquidGlass.settingsPage(h,{forUser:true});const r=[h.querySelectorAll('.lg-cfg-nav button').length,!!h.querySelector('[aria-label="Show these settings to people using the app"]')];const l=document.createElement('div');document.body.append(l);LitquidGlass.listWidget(l,{table:{id:'z',name:'Z',columns:[{key:'title',name:'T'}],rows:[]},tableId:'z'});r.push(!!l.querySelector('.lg-list.is-l'));return r});
+ok('app users see only what is opened, and widgets mount with it',u[0]===1&&!u[1]&&u[2],u);
+ok('no page errors',!errs.length,errs.slice(0,4));console.log('fails',fails);process.exit(0)}

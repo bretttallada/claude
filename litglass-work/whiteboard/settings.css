@@ -1,0 +1,25 @@
+
+/* ---- basic slider ---- */
+.lg-slider-basic { gap: 8px; }
+.lg-slider-basic .lg-slider-rail { margin: 6px 12px; }
+.lg-slider-knob { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border: 1px solid rgba(20,24,40,.22); border-radius: 9px; corner-shape: squircle; background: #fff; pointer-events: none; }
+/* ---- component settings page ---- */
+.lg-cfg { display: grid; grid-template-columns: 170px 260px minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 26px; corner-shape: squircle; color: var(--foreground, #0b0b0c); font: 500 13px var(--font-sans, system-ui); }
+.lg-cfg:not([data-lit-on]) { background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
+.lg-cfg-nav, .lg-cfg-form { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lg-cfg button { min-height: 34px; padding: 0 12px; border: 1px solid transparent; border-radius: 12px; corner-shape: squircle; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lg-cfg-nav button[aria-current="true"] { background: var(--foreground, #0b0b0c); color: var(--background, #fff); }
+.lg-cfg h3 { margin: 4px 0; font-size: 16px; }
+.lg-cfg-row { display: grid; gap: 5px; }
+.lg-cfg-row.is-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.lg-cfg-row.is-dev { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border, rgba(20,24,40,.18)); }
+.lg-cfg input:not([type="checkbox"]):not([type="color"]), .lg-cfg select, .lg-cfg textarea { width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 10px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 12px; corner-shape: squircle; background: var(--surface, #fff); color: inherit; font: inherit; }
+.lg-cfg textarea { font: 12px ui-monospace, monospace; }
+.lg-cfg-colours { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-cfg .lg-cfg-colours button { width: 28px; min-height: 28px; height: 28px; padding: 0; border-radius: 10px; }
+.lg-cfg .lg-cfg-colours button[aria-pressed="true"] { outline: 2px solid var(--foreground, #0b0b0c); outline-offset: 2px; }
+.lg-cfg-colours input { width: 28px; height: 28px; padding: 0; border: 0; background: none; }
+.lg-cfg-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.lg-cfg .lg-cfg-foot button { border-color: var(--border, rgba(20,24,40,.2)); }
+.lg-cfg-preview { min-width: 0; overflow: auto; }
+@media (max-width: 900px) { .lg-cfg { grid-template-columns: minmax(0, 1fr); } .lg-cfg-nav { flex-direction: row; overflow-x: auto; } .lg-cfg-nav button { flex: none; } }
