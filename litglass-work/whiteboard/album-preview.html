@@ -1,0 +1,6 @@
+<div id="a" style="padding:12px"></div>
+<script>
+(function(){function scene(sky,ground,extra){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="'+sky+'"/>'+extra+'<path d="M0 600Q300 520 620 590T1200 570V800H0z" fill="'+ground+'"/></svg>')}
+var list=[['Site at sunrise',scene('#ffd9a8','#5b7f5a','<circle cx="860" cy="300" r="110" fill="#ff9f4a"/>')],['Hills',scene('#bfe0ff','#3f7d52','<path d="M80 640L420 230l330 410z" fill="#6f86a8"/><path d="M520 640L800 320l300 320z" fill="#8aa0bd"/>')],['Lobby',scene('#efe9df','#9b7b5e','<g fill="#d8cdbd"><rect x="140" y="180" width="200" height="440"/><rect x="500" y="180" width="200" height="440"/><rect x="860" y="180" width="200" height="440"/></g>')],['Night lights',scene('#1d2744','#101526','<g fill="#ffe28a"><circle cx="220" cy="200" r="14"/><circle cx="520" cy="130" r="10"/><circle cx="930" cy="240" r="18"/></g><rect x="420" y="360" width="360" height="260" fill="#2e3b63"/><rect x="480" y="430" width="70" height="90" fill="#ffe28a"/><rect x="640" y="430" width="70" height="90" fill="#ffe28a"/>')]];
+window.LitquidGlass.photoAlbum(document.getElementById('a'),{height:460,photos:list.map(function(x){return{name:x[0],src:x[1]}})});})();
+</script>

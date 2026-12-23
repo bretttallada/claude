@@ -1,0 +1,15 @@
+const src=require('fs').readFileSync('test-pdf.js','utf8');const head=src.slice(0,src.indexOf("await pg.goto("));
+require('fs').writeFileSync('test-album-run.js',head+`await pg.goto('http://localhost:8795/p/PhotoAlbum');await pg.waitForTimeout(1500);
+const st=()=>pg.evaluate(()=>document.getElementById('a').__lgAlbum.photos().map(p=>({n:p.name,m:p.marks.map(m=>m.type),x:p.marks[0]&&p.marks[0].x})));
+ok('four thumbnails',await pg.locator('.lg-album-card').count()===4);await pg.screenshot({path:'a1.png'});
+await pg.click('[aria-label="Open Hills"]');ok('flip view',await pg.locator('.lg-album-one').count()===1);
+await pg.click('[aria-label="Next photo"]');ok('next',(await pg.locator('.lg-mm-status').textContent()).startsWith('3 of 4'));await pg.keyboard.press('ArrowLeft');ok('arrow back',(await pg.locator('.lg-mm-status').textContent()).startsWith('2 of 4'));await pg.waitForTimeout(600);
+await pg.click('[aria-label="Draw"]');await pg.waitForTimeout(100);let f=await pg.locator('.lg-album-one .lg-album-frame').boundingBox();await pg.mouse.move(f.x+60,f.y+60);await pg.mouse.down();await pg.mouse.move(f.x+260,f.y+120,{steps:8});await pg.mouse.up();
+ok('drawn',(await st())[1].m.join()==='pen',await st());
+await pg.click('[aria-label="Stickers"]');await pg.click('[aria-label="Heart sticker"]');await pg.waitForTimeout(200);f=await pg.locator('.lg-album-one .lg-album-frame').boundingBox();await pg.mouse.move(f.x+f.width/2,f.y+f.height/2);await pg.mouse.down();await pg.mouse.move(f.x+f.width*0.75,f.y+f.height*0.35,{steps:6});await pg.mouse.up();
+const x=await pg.evaluate(()=>document.getElementById('a').__lgAlbum.photos()[1].marks[1].x);ok('sticker moved',x>0.7,x);await pg.screenshot({path:'a2.png'});
+ok('saved copy has the pen colour',await pg.evaluate(async()=>{const c=await document.getElementById('a').__lgAlbum.render(1);const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=4)if(d[i]>220&&d[i+1]<80&&d[i+2]<80)k++;return k>200}));
+await pg.click('[aria-label="Move photo later"]');ok('reorder',(await st())[2].n==='Hills');await pg.click('[aria-label="Undo"]');ok('undo',(await st())[1].n==='Hills');
+await pg.click('[aria-label="Delete photo"]');ok('delete',(await st()).length===3);await pg.click('[aria-label="Undo"]');ok('undo delete',(await st()).length===4);
+await pg.locator('.lg-album input[type=file]').setInputFiles({name:'new.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="teal"/></svg>')});await pg.waitForTimeout(600);ok('add photo',(await st()).length===5,await st());
+ok('no page errors',!errs.length,errs.slice(0,4));console.log('fails',fails);await b.close?.();process.exit(0)}`.replace('await b.close?.();',''));

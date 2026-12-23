@@ -1,0 +1,34 @@
+
+/* ================= PhotoAlbum ================= */
+.lg-album { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-family: var(--font-sans, system-ui); color: var(--foreground, #0b0b0c); }
+.lg-album input[type="color"] { width: 30px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.lg-album-stage { height: 480px; overflow: auto; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; background: color-mix(in srgb, var(--foreground, #000) 6%, var(--surface, #fff)); }
+.lg-album-stage:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+.lg-album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; padding: 14px; align-content: start; }
+.lg-album-card { display: grid; gap: 6px; align-content: start; padding: 8px; border: 2px solid transparent; border-radius: 16px; background: var(--surface, #fff); color: inherit; font: 500 13px var(--font-sans, system-ui); cursor: pointer; }
+.lg-album-card.is-current, .lg-album-card:focus-visible { border-color: var(--ring, #2563eb); outline: none; }
+.lg-album-card .lg-album-frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; }
+.lg-album-card img { display: block; width: 100%; height: 100%; }
+.lg-album-one { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 100%; padding: 0 8px; box-sizing: border-box; overflow: hidden; perspective: 1400px; }
+.lg-album-one .lg-album-frame { position: relative; flex: none; margin: 0 auto; }
+.lg-album-one img { display: block; width: 100%; height: 100%; user-select: none; }
+.lg-album-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.lg-album[data-tool="pen"] .lg-album-one .lg-album-frame { cursor: crosshair; touch-action: none; }
+.lg-album[data-tool="move"] .lg-album-one .lg-album-frame { touch-action: pan-y; }
+.lg-album[data-tool="move"] .lg-album-st { cursor: move; touch-action: none; }
+.lg-album-st.is-sel path:first-child { stroke: #2563eb; }
+.lg-album-nav { flex: none; width: 40px; height: 56px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 14px; background: var(--surface, #fff); color: inherit; font-size: 24px; cursor: pointer; z-index: 1; }
+.lg-album-nav:disabled { opacity: .3; cursor: default; }
+.lg-album-frame.is-fwd { animation: lg-album-fwd .42s cubic-bezier(.2,.7,.2,1); }
+.lg-album-frame.is-back { animation: lg-album-back .42s cubic-bezier(.2,.7,.2,1); }
+@keyframes lg-album-fwd { from { transform: translateX(45%) rotateY(-35deg); opacity: 0; } }
+@keyframes lg-album-back { from { transform: translateX(-45%) rotateY(35deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lg-album-frame.is-fwd, .lg-album-frame.is-back { animation: none; } }
+.lg-album-tray { display: flex; gap: 6px; overflow-x: auto; padding: 4px; }
+.lg-album-tray[hidden] { display: none; }
+.lg-album-thumb { flex: none; width: 76px; height: 56px; padding: 2px; border: 2px solid transparent; border-radius: 10px; background: var(--surface, #fff); cursor: pointer; }
+.lg-album-thumb.is-current { border-color: var(--ring, #2563eb); }
+.lg-album-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.lg-album-dot { width: 20px; height: 20px; flex: none; }
+.lg-album-empty { text-align: center; font-size: 13px; }
+.lg-album :is(.lg-album-stage, .lg-album-card, .lg-album-frame, .lg-album-nav, .lg-album-thumb, .lg-album-thumb img) { corner-shape: squircle !important; }
