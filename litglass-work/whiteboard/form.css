@@ -1,0 +1,47 @@
+
+/* ---- forms, review and builder ---- */
+.lg-form { display: grid; gap: 12px; padding: 18px; border-radius: 26px; corner-shape: squircle; color: var(--foreground, #0b0b0c); font: 500 13px var(--font-sans, system-ui); container-type: inline-size; min-width: 0; }
+.lg-form:not([data-lit-on]) { background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
+.lg-form-title { margin: 0; font-size: 17px; }
+.lg-form-tabs { display: flex; gap: 4px; overflow-x: auto; }
+.lg-form-tabs button, .lg-form-chips button, .lg-builder button, .lg-form-go, .lg-form-no { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 12px; corner-shape: squircle; background: var(--surface, #fff); color: inherit; font: inherit; cursor: pointer; }
+.lg-form-tabs button[aria-selected="true"], .lg-form-chips button[aria-pressed="true"], .lg-form-go { background: var(--foreground, #0b0b0c); color: var(--background, #fff); }
+.lg-form fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.lg-form legend { padding: 0 0 8px; font-weight: 700; }
+.lg-form-grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px; }
+.lg-form-grid hr { grid-column: 1 / -1; width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border, rgba(20,24,40,.2)); }
+@container (max-width: 520px) { .lg-form-grid { grid-template-columns: minmax(0, 1fr); } }
+.lg-form-field { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.lg-form-field.is-wide { grid-column: 1 / -1; }
+.lg-form-field[hidden] { display: none; }
+.lg-form-field.is-toggle { grid-template-columns: 1fr auto; align-items: center; }
+.lg-form-field.is-toggle > :is(small, .lg-form-error) { grid-column: 1 / -1; }
+.lg-form input:not([type="checkbox"]), .lg-form select, .lg-form textarea, .lg-builder input:not([type="checkbox"]), .lg-builder select, .lg-builder textarea { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 12px; corner-shape: squircle; background: var(--surface, #fff); color: inherit; font: inherit; }
+.lg-form input[type="checkbox"] { width: 18px; height: 18px; }
+.lg-form-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-form-people { display: grid; gap: 6px; }
+.lg-form-rating button { min-width: 34px; min-height: 34px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+.lg-form small { opacity: .7; }
+.lg-form-error { color: var(--danger, #b91c1c); }
+.lg-form-error:empty, .lg-review-status:empty { display: none; }
+.lg-form-go { justify-self: start; }
+.lg-review-row { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 16px; corner-shape: squircle; }
+.lg-review-head { display: flex; align-items: center; gap: 8px; }
+.lg-review-conf { margin-left: auto; font-size: 12px; opacity: .7; }
+.lg-review-conf.is-low { opacity: 1; font-weight: 700; color: var(--danger, #b91c1c); }
+.lg-review blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--border, rgba(20,24,40,.25)); font-size: 12px; opacity: .8; }
+.lg-review-foot { display: flex; gap: 8px; }
+.lg-builder { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; color: var(--foreground, #0b0b0c); font: 500 13px var(--font-sans, system-ui); }
+.lg-builder-side { display: grid; gap: 6px; max-height: 640px; overflow: auto; padding: 10px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; corner-shape: squircle; background: color-mix(in srgb, var(--surface, #fff) 70%, transparent); }
+.lg-builder-main { display: grid; gap: 8px; min-width: 0; }
+.lg-builder-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lg-builder-row > input { flex: 1; min-width: 110px; width: auto !important; }
+.lg-builder-row > select { width: auto !important; }
+.lg-builder-row.is-section, .lg-builder-add.is-section { margin-left: 10px; }
+.lg-builder-row.is-field, .lg-builder-add.is-field { margin-left: 22px; }
+.lg-builder-tools { display: flex; gap: 2px; }
+.lg-builder .lg-builder-tools button { min-height: 30px; min-width: 30px; padding: 0; }
+.lg-builder-add { justify-self: start; }
+.lg-builder-req { display: flex; align-items: center; gap: 4px; }
+.lg-builder-json { font: 12px ui-monospace, monospace !important; }
+@media (max-width: 800px) { .lg-builder { grid-template-columns: minmax(0, 1fr); } .lg-builder-side { max-height: 360px; } }

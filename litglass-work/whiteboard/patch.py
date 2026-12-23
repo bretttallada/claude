@@ -81,7 +81,7 @@ sub('components/GraphExplorer/preview.html',"cv.addEventListener('wheel', functi
 
 
 # list widget, tasks and the Office viewer
-NEW=[('ListWidget','list','Condensed to-do lists in four sizes, connected to a table',560),('Tasks','tasks','Tasks as a list, board or Gantt chart with dependencies',640),('PdfEditor','pdf','View, mark up, sign, split and merge PDF files',760),('PhotoAlbum','album','Photo gallery to flip through, draw on and add stickers to',700),('DxfViewer','dxf','View AutoCAD .dxf drawings with layers and measuring',660),('ModelViewer','model','View 3D models: glTF/GLB from Blender, STL and OBJ',660),('ComponentSettings','settings','One page for how each component looks, with a developer switch for app users',700),('OfficeViewer','office','Word, Excel and PowerPoint files through Office for the web',460)]
+NEW=[('ListWidget','list','Condensed to-do lists in four sizes, connected to a table',560),('Tasks','tasks','Tasks as a list, board or Gantt chart with dependencies',640),('PdfEditor','pdf','View, mark up, sign, split and merge PDF files',760),('PhotoAlbum','album','Photo gallery to flip through, draw on and add stickers to',700),('DxfViewer','dxf','View AutoCAD .dxf drawings with layers and measuring',660),('ModelViewer','model','View 3D models: glTF/GLB from Blender, STL and OBJ',660),('Forms','form','Model-style forms, Adaptive Cards, and approve-before-write review of AI values',900),('ComponentSettings','settings','One page for how each component looks, with a developer switch for app users',700),('OfficeViewer','office','Word, Excel and PowerPoint files through Office for the web',460)]
 js=rd('components/bundle.js').rstrip('\n')+'\n'+''.join((s/(n+'.js')).read_text() for _,n,_,_ in NEW if n!='settings'); wr('components/bundle.js',js)
 wr('components/bundle.css',rd('components/bundle.css').rstrip('\n')+'\n'+''.join((s/(n+'.css')).read_text() for _,n,_,_ in NEW))
 h=rd('index.html'); m=rd('manifest.json'); d=json.loads(rd('docs.json'))
@@ -92,7 +92,7 @@ for name,n,sub_,height in NEW:
     m=m.replace(a,a+',\n    '+json.dumps({"name":name,"group":"Data","summary":sub_+'.'}))
     a='"components/Sheet/preview.html"'; i=m.index(a); ind=m[m.rfind('\n',0,i)+1:i]; m=m.replace(a,a+',\n'+ind+'"components/'+name+'/preview.html"',1)
     d[name]=(s/(n+'.md')).read_text()
-h=re.sub(r'\?v=202612240\d+','?v=20261225130000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
+h=re.sub(r'\?v=202612240\d+','?v=20261225140000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
 raw=rd('docs.json'); wr('docs.json', json.dumps(d,ensure_ascii=False,indent=(2 if raw.startswith('{\n') else None),separators=None if raw.startswith('{\n') else (',',':'))+('\n' if raw.endswith('\n') else ''))
 
 # badge colour shows with or without the glass effect; the player's keys stay inside their own space

@@ -1,0 +1,30 @@
+# Forms, Adaptive Cards and AI review
+
+```js
+LitquidGlass.form(host, { def: def, data: data, people: ['Alex Sample'], onSubmit: function (values) {} });
+LitquidGlass.formBuilder(host, { def: def, onChange: function (def) {} });
+var card = LitquidGlass.adaptiveCard.from(def, data);          // Adaptive Card 1.5 JSON
+LitquidGlass.adaptiveCard.teams(card);                          // wrapped as a Teams message
+LitquidGlass.adaptiveCard.toForm(card);                         // { def, data } from a card made elsewhere
+```
+
+**Definition:** `{ title, tabs: [{ name, sections: [{ name, columns: 1|2|3, fields: [{ key, label, type, required, options, help, wide, readOnly, default, showWhen, requiredWhen } | { type: 'divider' }] }] }] }`. Rules are `{ field, equals }`, `{ field, not }` or `{ field, filled: true }`.
+
+**Types:** text, multiline, number, currency, email, phone, url, date, time, datetime, choice, multichoice, toggle, person, people, rating. Date and time use the device's own pickers; person fields suggest from the `people` list you pass.
+
+## AI review and approve
+
+```js
+var ask = LitquidGlass.formAI.prompt(def, emailText);           // send to whichever model your app uses
+var proposal = LitquidGlass.formAI.parse(def, reply);           // checks keys, types and choices
+LitquidGlass.review(host, { def: def, current: record, proposal: proposal, onApprove: function (values, changes) { return save(changes); } });
+```
+
+Nothing is written until a person presses Approve. Low-confidence values start unticked. No model or key is built in: your app calls the model and does the saving.
+
+## Showing cards in chats
+
+- **Teams and Copilot Studio** render Adaptive Cards. Post `adaptiveCard.teams(card)` from a bot, a workflow webhook or Power Automate. Approve and Reject (`Action.Submit`) need a bot or flow to receive them; a plain webhook can show a card but not collect the answer.
+- **Outlook actionable messages** need `Action.Http` and a registered sender. Not generated here.
+- **Claude and other chats** do not render Adaptive Cards directly. The route is a hosted connector (MCP) that serves this review screen. Not built yet. Grok and Hatz are unchecked.
+- Cards drop what they cannot express: tabs become headings, show-when rules apply only to the values at the time of creation, ratings and people become plain inputs.
