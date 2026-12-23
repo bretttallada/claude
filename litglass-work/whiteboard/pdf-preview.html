@@ -1,0 +1,5 @@
+<div id="p" style="padding:12px"></div>
+<script>
+(function(){var ed=window.LitquidGlass.pdfEditor(document.getElementById('p'),{height:520,name:'sample.pdf'});
+ed.libraries().then(function(L){return L.lib.PDFDocument.create().then(function(d){return d.embedFont(L.lib.StandardFonts.Helvetica).then(function(f){['Scope of works','Fixture schedule','Sign-off'].forEach(function(t,i){var p=d.addPage([595,842]);p.drawText(t,{x:56,y:770,size:26,font:f});p.drawText('Sample page '+(i+1)+'. Made-up content.',{x:56,y:735,size:13,font:f})});return d.save()})})}).then(function(b){return ed.open(b,'sample.pdf')})})();
+</script>

@@ -1,0 +1,27 @@
+
+/* ================= PdfEditor ================= */
+.lg-pdf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-family: var(--font-sans, system-ui); color: var(--foreground, #0b0b0c); }
+.lg-pdf input[type="color"] { width: 34px; height: 30px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.lg-pdf-body { display: flex; gap: 8px; height: 640px; min-width: 0; }
+.lg-pdf-rail { flex: none; width: 140px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; background: var(--surface, #fff); }
+.lg-pdf-thumb { display: flex; align-items: flex-start; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 12px; }
+.lg-pdf-thumb.is-current { border-color: var(--ring, #2563eb); }
+.lg-pdf-thumb button { display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: 12px var(--font-sans, system-ui); cursor: pointer; }
+.lg-pdf-thumb canvas { border: 1px solid var(--border, rgba(20,24,40,.3)); background: #fff; }
+.lg-pdf-view { position: relative; flex: 1; min-width: 0; overflow: auto; padding: 16px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; background: color-mix(in srgb, var(--foreground, #000) 8%, var(--surface, #fff)); }
+.lg-pdf-page { position: relative; margin: 0 auto 16px; background: #fff; }
+.lg-pdf-page canvas { display: block; }
+.lg-pdf-marks { position: absolute; inset: 0; touch-action: none; }
+.lg-pdf:not([data-tool="select"]) .lg-pdf-marks { cursor: crosshair; }
+.lg-pdf[data-tool="select"] .lg-pdf-marks { touch-action: pan-x pan-y; }
+.lg-pdf[data-tool="select"] .lg-pdf-mark { cursor: move; pointer-events: visiblePainted; touch-action: none; }
+.lg-pdf-mark.is-sel { outline: 2px dashed #2563eb; outline-offset: 3px; }
+.lg-pdf-type { position: absolute; z-index: 2; min-width: 140px; min-height: 1.6em; padding: 0; border: 1px dashed #2563eb; background: rgba(255,255,255,.85); line-height: 1.25; resize: both; }
+.lg-pdf-pad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; background: var(--surface, #fff); }
+.lg-pdf-pad[hidden] { display: none; }
+.lg-pdf-ink { width: 360px; max-width: 100%; height: auto; aspect-ratio: 4; border: 1px dashed var(--border-strong, rgba(20,24,40,.4)); border-radius: 12px; touch-action: none; cursor: crosshair; }
+.lg-pdf-pad input { font-size: 22px; }
+.lg-pdf-pad small { flex: 1 1 100%; font-size: 12px; color: var(--muted-foreground, #55555e); }
+.lg-pdf-empty { text-align: center; font-size: 13px; }
+.lg-pdf :is(.lg-mm-btn, .lg-wb-name, .lg-pdf-rail, .lg-pdf-view, .lg-pdf-thumb, .lg-pdf-pad, .lg-pdf-ink) { corner-shape: squircle !important; }
+@media (max-width: 640px) { .lg-pdf-rail { width: 96px; } .lg-pdf-thumb canvas { max-width: 56px; height: auto !important; } }

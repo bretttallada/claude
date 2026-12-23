@@ -2,8 +2,8 @@ import json,re,pathlib,sys,subprocess
 w=pathlib.Path('wb'); s=pathlib.Path('.')
 def rd(p): return (w/p).read_text()
 def wr(p,t): (w/p).write_text(t)
-subprocess.run(['git','-C','wb','checkout','-q','HEAD~5','--','components/bundle.js','components/bundle.css','docs.json','index.html','manifest.json','schema'],check=True)
-subprocess.run(['git','-C','wb','checkout','-q','HEAD','--','components/GraphExplorer'],check=True)
+subprocess.run(['git','-C','wb','checkout','-q','HEAD~6','--','components/bundle.js','components/bundle.css','docs.json','index.html','manifest.json','schema'],check=True)
+subprocess.run(['git','-C','wb','checkout','-q','HEAD','--','components/GraphExplorer','components/Player'],check=True)
 js=rd('components/bundle.js'); wr('components/bundle.js', js.rstrip('\n')+'\n'+(s/'sheet.js').read_text()+(s/'whiteboard.js').read_text())
 wr('components/bundle.css', rd('components/bundle.css').rstrip('\n')+'\n'+(s/'whiteboard.css').read_text()+(s/'sheet.css').read_text())
 (w/'components/Whiteboard').mkdir(exist_ok=True)
@@ -81,7 +81,7 @@ sub('components/GraphExplorer/preview.html',"cv.addEventListener('wheel', functi
 
 
 # list widget, tasks and the Office viewer
-NEW=[('ListWidget','list','Condensed to-do lists in four sizes, connected to a table',560),('Tasks','tasks','Tasks as a list, board or Gantt chart with dependencies',640),('OfficeViewer','office','Word, Excel and PowerPoint files through Office for the web',460)]
+NEW=[('ListWidget','list','Condensed to-do lists in four sizes, connected to a table',560),('Tasks','tasks','Tasks as a list, board or Gantt chart with dependencies',640),('PdfEditor','pdf','View, mark up, sign, split and merge PDF files',760),('OfficeViewer','office','Word, Excel and PowerPoint files through Office for the web',460)]
 js=rd('components/bundle.js').rstrip('\n')+'\n'+''.join((s/(n+'.js')).read_text() for _,n,_,_ in NEW); wr('components/bundle.js',js)
 wr('components/bundle.css',rd('components/bundle.css').rstrip('\n')+'\n'+''.join((s/(n+'.css')).read_text() for _,n,_,_ in NEW))
 h=rd('index.html'); m=rd('manifest.json'); d=json.loads(rd('docs.json'))
@@ -92,5 +92,19 @@ for name,n,sub_,height in NEW:
     m=m.replace(a,a+',\n    '+json.dumps({"name":name,"group":"Data","summary":sub_+'.'}))
     a='"components/Sheet/preview.html"'; i=m.index(a); ind=m[m.rfind('\n',0,i)+1:i]; m=m.replace(a,a+',\n'+ind+'"components/'+name+'/preview.html"',1)
     d[name]=(s/(n+'.md')).read_text()
-h=re.sub(r'\?v=202612240\d+','?v=20261224100000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
+h=re.sub(r'\?v=202612240\d+','?v=20261224140000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
 raw=rd('docs.json'); wr('docs.json', json.dumps(d,ensure_ascii=False,indent=(2 if raw.startswith('{\n') else None),separators=None if raw.startswith('{\n') else (',',':'))+('\n' if raw.endswith('\n') else ''))
+
+# badge colour shows with or without the glass effect; the player's keys stay inside their own space
+wr('components/bundle.css',rd('components/bundle.css')+"/* a coloured badge keeps its colour where the glass does not draw */\n.lg-badge.lg-badge[data-color], .lg-root .lg-badge.lg-badge.lg-badge[data-color] { background-image: linear-gradient(color-mix(in srgb, var(--bc) 30%, transparent), color-mix(in srgb, var(--bc) 30%, transparent)); }\n")
+t=rd('components/Player/preview.html')
+for a,b in [("(1 + 0.4 * k)","(1 + 0.06 * k)"),("(1 + 0.26 * k)","(1 + 0.05 * k)"),("svg { transform: scale(1.14); }","svg { transform: scale(1.04); }")]:
+    assert a in t,a; t=t.replace(a,b)
+t=t.replace("translateX(3px) scale(1.14)","translateX(1px) scale(1.04)").replace("translateX(-3px) scale(1.14)","translateX(-1px) scale(1.04)")
+wr('components/Player/preview.html',t)
+
+# the legend's dot style was catching each badge's colour underlay and drawing it as a bullet
+t=rd('components/GraphExplorer/preview.html')
+a=".lg-gx-flt .lg-badge i {"
+assert t.count(a)==1
+wr('components/GraphExplorer/preview.html',t.replace(a,".lg-gx-flt .lg-badge i:not(.lg-badge-under) {"))

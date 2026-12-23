@@ -376,6 +376,29 @@
   };
 
   /* ----- the editor ----- */
+  /* A slim command bar: icon buttons in groups, the rest in dropdown menus. */
+  var ICONS = { undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 016 6v2', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 00-6 6v2', left: 'M4 6h16 M4 10h10 M4 14h16 M4 18h10', center: 'M4 6h16 M7 10h10 M4 14h16 M7 18h10', right: 'M4 6h16 M10 10h10 M4 14h16 M10 18h10',
+    border: 'M4 4h16v16H4z M12 4v16 M4 12h16', sort: 'M7 4v16 M3 16l4 4 4-4 M13 6h8 M13 11h6 M13 16h4', data: 'M5 6c0-1.7 3-3 7-3s7 1.3 7 3-3 3-7 3-7-1.3-7-3z M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3 3 7 3s7-1.3 7-3', more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+    row: 'M4 5h16v6H4z M12 14v7 M8.5 17.5h7', col: 'M5 4h6v16H5z M17 8.5v7 M13.5 12h7', open: 'M3 6h6l2 2h10v11H3z', merge: 'M6 3h9l4 4v14H6z M12.5 10v7 M9 13.5h7', download: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', select: 'M6 3l12 9-6 1-3 6z', text: 'M5 6V4h14v2 M12 4v16 M9 20h6',
+    pen: 'M4 20l1-4L16 5l3 3L8 19z', highlight: 'M9 15l8-11 4 3-8 11z M9 15l-3 3v2h5l2-2 M3 22h18', shapes: 'M3 3h10v10H3z M15.5 9a5.5 5.5 0 11-.01 0z', sign: 'M3 17c3-1 6-12 8-10s-3 9 0 9 4-4 5-4-1 4 1 4 3-2 4-2 M3 21h18', rotate: 'M20 11a8 8 0 10-2 6 M20 5v6h-6', trash: 'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13', pages: 'M8 3h11v14H8z M5 7v14h11', minus: 'M5 12h14', plus: 'M12 5v14 M5 12h14', fit: 'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5' };
+  LG.icon = function (name) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[name]); s.append(p); return s; };
+  LG.commandBar = function (label) {
+    var bar = el('div', 'lg-cmd'), openMenu = null;
+    bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', label);
+    function shut() { if (!openMenu) return; openMenu.pop.hidden = true; openMenu.button.setAttribute('aria-expanded', 'false'); openMenu = null; }
+    function outside(e) { if (openMenu && !openMenu.wrap.contains(e.target)) shut(); }
+    document.addEventListener('pointerdown', outside, true);
+    bar.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); var b = openMenu.button; shut(); b.focus(); } });
+    function button(name, icon, fn, text) { var b = el('button', 'lg-cmd-b'); b.type = 'button'; b.setAttribute('aria-label', name); b.title = name; if (icon) b.append(LG.icon(icon)); if (text) b.append(el('span', null, text)); if (fn) b.addEventListener('click', fn); return b; }
+    function group(items) { var g = el('div', 'lg-cmd-g'); items.forEach(function (x) { g.append(x); }); bar.append(g); return g; }
+    function menu(name, icon, items, text) {
+      var wrap = el('div', 'lg-cmd-m'), pop = el('div', 'lg-cmd-pop'), b = button(name, icon, function () { var was = openMenu && openMenu.pop === pop; shut(); if (was) return; pop.hidden = false; pop.style.left = '0px'; var over = pop.getBoundingClientRect().right - (document.documentElement.clientWidth - 8); if (over > 0) pop.style.left = -over + 'px'; b.setAttribute('aria-expanded', 'true'); openMenu = { wrap: wrap, pop: pop, button: b }; }, text);
+      b.classList.add('has-menu'); b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); pop.hidden = true;
+      items.forEach(function (x) { pop.append(x); if (x.tagName === 'BUTTON') { x.classList.add('is-row'); x.addEventListener('click', shut); } });
+      wrap.append(b, pop); return wrap;
+    }
+    return { el: bar, button: button, group: group, menu: menu, close: shut };
+  };
   LG.sheet = function (host, opts) {
     if (host.__lgSheet) return host.__lgSheet;
     opts = opts || {};
@@ -384,14 +407,14 @@
     var file = el('input'); file.type = 'file'; file.hidden = true; file.accept = '.csv,.xlsx,text/csv';
     name.setAttribute('aria-label', 'Table name'); name.maxLength = 100; status.setAttribute('role', 'status'); side.hidden = true;
     function button(label, text, fn) { var b = el('button', 'lg-mm-btn', text); b.type = 'button'; b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); return b; }
-    var bRow = button('Add a row', '+ Row', function () { addRows(1); focusCell(table.rows.length - 1, 0); });
-    var bCol = button('Add a column', '+ Column', function () { if (table.columns.length >= MAXC) return; change(function () { var k = newId('c'); table.columns.push({ key: k, name: colName(table.columns.length), type: 'text' }); table.rows.forEach(function (r) { r[k] = ''; }); }); });
-    var bDel = button('Delete the selected row', 'Delete row', function () { if (!table.rows[cur[0]]) return; change(function () { table.rows.splice(cur[0], 1); }); focusCell(Math.min(cur[0], table.rows.length - 1), cur[1]); });
-    var bUndo = button('Undo', '\u21B6', back), bImport = button('Import CSV or Excel', 'Import', function () { file.value = ''; file.click(); });
-    var bExport = button('Export CSV', 'CSV', exportCSV), bLoad = button('Reload from the source', 'Refresh', load);
+    var cmd = LG.commandBar('Table tools');
+    var bRow = cmd.button('Add a row', 'row', function () { addRows(1); focusCell(table.rows.length - 1, 0); });
+    var bCol = cmd.button('Add a column', 'col', function () { if (table.columns.length >= MAXC) return; change(function () { var k = newId('c'); table.columns.push({ key: k, name: colName(table.columns.length), type: 'text' }); table.rows.forEach(function (r) { r[k] = ''; }); }); });
+    var bDel = cmd.button('Delete the selected row', 'trash', function () { if (!table.rows[cur[0]]) return; change(function () { table.rows.splice(cur[0], 1); }); focusCell(Math.min(cur[0], table.rows.length - 1), cur[1]); }, 'Delete row');
+    var bUndo = cmd.button('Undo', 'undo', back), bImport = cmd.button('Import CSV or Excel', 'open', function () { file.value = ''; file.click(); }, 'Import CSV or Excel');
+    var bExport = cmd.button('Export CSV', 'download', exportCSV, 'Export CSV'), bLoad = cmd.button('Reload from the source', 'rotate', load, 'Reload from source');
     var anchor = null, order = null, query = '', known = null;
-    var ribbonEl = el('div', 'lg-sheet-ribbon'); ribbonEl.setAttribute('role', 'toolbar'); ribbonEl.setAttribute('aria-label', 'Table tools');
-    function section(label, rows) { var sec = el('div', 'lg-rb-sec'), t = el('div', 'lg-sheet-rows'); rows.forEach(function (list) { var line = el('div', 'lg-sheet-line'); list.forEach(function (x) { line.append(x); }); t.append(line); }); sec.append(t, el('small', null, label)); return sec; }
+    var ribbonEl = cmd.el;
     /* the selected block, as row ids and column keys in the order shown */
     function range() {
       var ids = view(), a = anchor || cur, i = ids.indexOf(a[0]), j = ids.indexOf(cur[0]); if (i < 0) i = j;
@@ -408,9 +431,9 @@
       });
     }
     function fmtAt(r, c) { var row = table.rows[r], col = table.columns[c]; return (row && col && table.fmt && table.fmt[row.id + '|' + col.key]) || {}; }
-    function fb(label, text, k, v, cls) { var b = button(label, text, function () { format(k, v); }); if (cls) b.classList.add(cls); b.dataset.k = k || ''; b.dataset.v = v; return b; }
-    function colourInput(label, k, start) { var l = el('label', 'lg-sheet-ink'), i = el('input'); i.type = 'color'; i.value = start; i.setAttribute('aria-label', label); i.title = label; i.addEventListener('change', function () { format(k, i.value); }); l.append(el('span', null, label.split(' ')[0]), i); return l; }
-    var numSel = el('select', 'lg-mm-btn'); numSel.setAttribute('aria-label', 'Number format'); NUMS.forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; numSel.append(o); }); numSel.addEventListener('change', function () { format('num', numSel.value); });
+    function fb(label, face, k, v, cls) { var b = cmd.button(label, /^(left|center|right)$/.test(face) ? face : null, function () { format(k, v); }, /^(left|center|right)$/.test(face) ? null : face); if (cls) b.classList.add(cls); b.dataset.k = k || ''; b.dataset.v = v; return b; }
+    function colourInput(label, k, start, face) { var l = el('label', 'lg-cmd-b lg-cmd-ink'), i = el('input'), s = el('span', null, face); i.type = 'color'; i.value = start; i.setAttribute('aria-label', label); l.title = label; s.style.borderBottomColor = start; i.addEventListener('change', function () { s.style.borderBottomColor = i.value; format(k, i.value); }); l.append(s, i); return l; }
+    var numSel = el('select', 'lg-cmd-s'); numSel.setAttribute('aria-label', 'Number format'); NUMS.forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; numSel.append(o); }); numSel.addEventListener('change', function () { format('num', numSel.value); });
     var find = el('input', 'lg-wb-name'); find.type = 'search'; find.placeholder = 'Search'; find.setAttribute('aria-label', 'Search the table'); find.addEventListener('input', function () { query = find.value.trim().toLowerCase(); render(); });
     function sortBy(dir) {
       if (!dir) { order = null; known = null; render(); return; }
@@ -426,16 +449,14 @@
       if (query) { var cells = shown(table); out = out.filter(function (i) { return cells[i].join(' ').toLowerCase().indexOf(query) >= 0; }); }
       return out;
     }
-    var sections = [
-      section('Edit', [[bUndo, bLoad], [bImport, bExport]]),
-      section('Font', [[fb('Bold', 'B', 'b', 1, 'is-b'), fb('Italic', 'I', 'i', 1, 'is-i'), fb('Underline', 'U', 'u', 1, 'is-u'), button('Clear formatting', 'Clear', function () { format(null); })], [colourInput('Fill colour', 'fill', '#fff2a8'), colourInput('Text colour', 'ink', '#1d4ed8'), fb('No fill', 'No fill', 'fill', '')]]),
-      section('Alignment', [[fb('Align left', 'Left', 'align', 'left'), fb('Align centre', 'Mid', 'align', 'center'), fb('Align right', 'Right', 'align', 'right')], [fb('Wrap text', 'Wrap', 'wrap', 1)]]),
-      section('Number', [[numSel]]),
-      section('Borders', [[fb('All borders', 'All', 'border', 'all'), fb('Bottom border', 'Bottom', 'border', 'bottom')], [fb('No border', 'None', 'border', '')]]),
-      section('Cells', [[bRow, bCol], [bDel]]),
-      section('Sort and find', [[button('Sort smallest first', 'A\u2192Z', function () { sortBy(1); }), button('Sort largest first', 'Z\u2192A', function () { sortBy(-1); }), button('Original order', 'Unsort', function () { sortBy(0); })], [find]])
-    ];
-    sections.forEach(function (x) { ribbonEl.append(x); });
+    var editing1 = cmd.group([bUndo]);
+    var font = cmd.group([fb('Bold', 'B', 'b', 1, 'is-b'), fb('Italic', 'I', 'i', 1, 'is-i'), fb('Underline', 'U', 'u', 1, 'is-u'), colourInput('Fill colour', 'fill', '#fff2a8', '\u25A7'), colourInput('Text colour', 'ink', '#1d4ed8', 'A')]);
+    var align = cmd.group([fb('Align left', 'left', 'align', 'left'), fb('Align centre', 'center', 'align', 'center'), fb('Align right', 'right', 'align', 'right'), numSel]);
+    var layout = cmd.group([cmd.menu('Borders and layout', 'border', [fb('All borders', 'All borders', 'border', 'all'), fb('Bottom border', 'Bottom border', 'border', 'bottom'), fb('No border', 'No border', 'border', ''), fb('Wrap text', 'Wrap text', 'wrap', 1), fb('No fill', 'No fill', 'fill', ''), cmd.button('Clear formatting', null, function () { format(null); }, 'Clear formatting')])]);
+    var cells1 = cmd.group([bRow, bCol, cmd.menu('More row actions', 'more', [bDel])]);
+    cmd.group([cmd.menu('Sort', 'sort', [cmd.button('Sort smallest first', null, function () { sortBy(1); }, 'Sort A to Z'), cmd.button('Sort largest first', null, function () { sortBy(-1); }, 'Sort Z to A'), cmd.button('Original order', null, function () { sortBy(0); }, 'Original order')]), find]).classList.add('is-end');
+    cmd.group([cmd.menu('Data', 'data', [bImport, bExport, bLoad])]);
+    var editOnly = [editing1, font, align, layout, cells1];
     bar.append(name);
 
     rootEl.append(bar, ribbonEl, scroll, side, status, file); host.textContent = ''; host.append(rootEl);
@@ -521,7 +542,7 @@
       if (had) focusCell(cur[0], cur[1]);
       if (document.activeElement !== name) name.value = table.name;
       name.readOnly = readOnly; bUndo.disabled = !undo.length;
-      sections.forEach(function (x, i) { x.hidden = readOnly && i > 0 && i < sections.length - 1; });
+      editOnly.forEach(function (x) { x.hidden = readOnly; });
       mark();
       bRow.hidden = bDel.hidden = bUndo.hidden = readOnly;
       bCol.hidden = bImport.hidden = readOnly || !!source;

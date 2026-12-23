@@ -44,3 +44,25 @@
 .lg-sheet-t td.has-all { box-shadow: inset 0 0 0 1px var(--foreground, #0b0b0c); }
 .lg-sheet-t td.has-bottom { border-bottom: 2px solid var(--foreground, #0b0b0c); }
 .lg-sheet :is(.lg-wb-name, .lg-sheet-scroll, .lg-mm-btn) { corner-shape: squircle !important; }
+/* command bar: one slim row, icons, thin dividers, menus for the rest */
+.lg-cmd { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; min-height: 46px; box-sizing: border-box; padding: 4px 6px; border: 1px solid var(--border, rgba(20,24,40,.14)); border-radius: 16px; corner-shape: squircle; background: var(--surface, #fff); color: var(--foreground, #0b0b0c); font: 500 13px var(--font-sans, system-ui); }
+.lg-cmd-g { display: flex; align-items: center; gap: 2px; padding: 0 6px; border-left: 1px solid var(--border, rgba(20,24,40,.14)); }
+.lg-cmd-g:first-child { border-left: 0; padding-left: 0; }
+.lg-cmd-g[hidden], .lg-cmd-pop[hidden] { display: none; }
+.lg-cmd-g.is-end { margin-left: auto; }
+.lg-cmd-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; box-sizing: border-box; padding: 0 7px; border: 0; border-radius: 10px; corner-shape: squircle; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.lg-cmd-b:hover { background: color-mix(in srgb, var(--foreground, #0b0b0c) 8%, transparent); }
+.lg-cmd-b:focus-visible, .lg-cmd-s:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+.lg-cmd-b[aria-pressed="true"] { background: color-mix(in srgb, var(--ring, #2563eb) 18%, transparent); }
+.lg-cmd-b:disabled { opacity: .35; cursor: default; }
+.lg-cmd-b svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.lg-cmd-b.has-menu::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 -2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+.lg-cmd-b.is-b { font-weight: 800; } .lg-cmd-b.is-i { font-style: italic; font-family: serif; font-size: 16px; } .lg-cmd-b.is-u { text-decoration: underline; }
+.lg-cmd-ink { position: relative; } .lg-cmd-ink span { border-bottom: 3px solid; line-height: 16px; min-width: 16px; text-align: center; }
+.lg-cmd-ink input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.lg-cmd-s { height: 32px; padding: 0 6px; border: 0; border-radius: 10px; corner-shape: squircle; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lg-cmd input[type="search"] { width: 130px; height: 30px; box-sizing: border-box; border-radius: 10px; }
+.lg-cmd-m { position: relative; }
+.lg-cmd-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; gap: 2px; min-width: 190px; padding: 6px; border: 1px solid var(--border, rgba(20,24,40,.18)); border-radius: 14px; corner-shape: squircle; background: var(--surface, #fff); }
+.lg-cmd-pop .lg-cmd-b.is-row { justify-content: flex-start; width: 100%; }
+.lg-cmd-pop .lg-cmd-s { width: 100%; border: 1px solid var(--border, rgba(20,24,40,.18)); }

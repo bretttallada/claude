@@ -1,0 +1,25 @@
+const { chromium } = require('playwright'); const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'wb'); const T={'.js':'text/javascript','.css':'text/css','.woff':'font/woff'};
+http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u.startsWith('/p/')){const p=fs.readFileSync(root+'/components/'+u.slice(3)+'/preview.html','utf8');r.writeHead(200,{'content-type':'text/html'});return r.end('<!doctype html><meta charset=utf-8><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/components/bundle.css><script src=/components/bundle.js></script><body style="margin:0">'+p)}
+fs.readFile(root+u,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(u)]||'application/octet-stream'});r.end(d)})}).listen(8795,run);
+let fails=0; const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(x)))};
+async function run(){const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1280,height:900},acceptDownloads:true}),errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:8795/p/PdfEditor');await pg.waitForSelector('.lg-pdf-page',{timeout:20000}).catch(()=>{});await pg.waitForTimeout(1200);
+const n=()=>pg.locator('.lg-pdf-page').count();ok('three pages shown',await n()===3,await pg.locator('.lg-mm-status').textContent());
+ok('page is rendered',await pg.locator('.lg-pdf-page canvas').first().evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=4)if(d[i]<100&&d[i+3]>0)k++;return k>50}));
+const box=await pg.locator('.lg-pdf-page').first().boundingBox();const drag=async(x,y,w,h)=>{await pg.mouse.move(box.x+x,box.y+y);await pg.mouse.down();await pg.mouse.move(box.x+x+w,box.y+y+h,{steps:6});await pg.mouse.up()};
+await pg.click('[aria-label="Highlight tool"]');await drag(50,60,200,30);await pg.click('[aria-label="Shapes"]');await pg.click('[aria-label="Arrow tool"]');await drag(60,200,150,60);await pg.click('[aria-label="Pen tool"]');await drag(60,300,100,20);
+await pg.click('[aria-label="Text box tool"]');await pg.mouse.click(box.x+80,box.y+140);await pg.waitForTimeout(100);await pg.keyboard.type('Approved by site 5');await pg.click('[aria-label="Select tool"]');
+await pg.click('[aria-label="Signature tool"]');await pg.fill('[aria-label="Type your signature"]','Alex Sample');const b2=await pg.locator('.lg-pdf-page').first().boundingBox();await pg.mouse.click(b2.x+120,b2.y+360);
+const ink=await pg.locator('.lg-pdf-ink').boundingBox();await pg.mouse.move(ink.x+20,ink.y+40);await pg.mouse.down();await pg.mouse.move(ink.x+120,ink.y+20,{steps:5});await pg.mouse.move(ink.x+200,ink.y+60,{steps:5});await pg.mouse.up();const b3=await pg.locator('.lg-pdf-page').first().boundingBox();await pg.mouse.click(b3.x+300,b3.y+300);
+const api=()=>pg.evaluate(()=>document.getElementById('p').__lgPdf.pages().map(p=>({rot:p.rot,m:p.marks.map(m=>m.type),f:p.f,i:p.i})));
+let st=await api();ok('marks made',st[0].m.join()==='highlight,arrow,pen,text,text,sign',st[0].m);
+await pg.click('[aria-label="Select tool"]');await pg.click('[aria-label="Rotate page"]');await pg.waitForTimeout(300);st=await api();ok('rotate',st[0].rot===90);await pg.screenshot({path:'p1.png'});
+const read=()=>pg.evaluate(async()=>{const s=document.getElementById('p').__lgPdf,L=await s.libraries(),bytes=await s.bytes();const d=await L.js.getDocument({data:bytes.slice()}).promise;const p=await d.getPage(1),t=await p.getTextContent();return {n:d.numPages,rot:p.rotate,text:t.items.map(x=>x.str).join('|'),size:bytes.length}});
+let out=await read();ok('saved file has the text and signature',out.n===3&&out.rot===90&&out.text.includes('Approved by site 5')&&out.text.includes('Alex Sample'),out);
+await pg.click('[aria-label="Pages"]');await pg.click('[aria-label="Move page down"]');st=await api();ok('reorder',st[1].rot===90);await pg.click('[aria-label="Undo"]');st=await api();ok('undo',st[0].rot===90);
+await pg.click('[aria-label="Delete page"]');ok('delete page',await n()===2);
+await pg.evaluate(async()=>{const s=document.getElementById('p').__lgPdf;await s.merge(await s.bytes(),'again.pdf')});await pg.waitForTimeout(400);ok('merge',await n()===4);
+const names=[];pg.on('download',d=>names.push(d.suggestedFilename()));await pg.click('[aria-label="Page 2"]');await pg.click('[aria-label="Pages"]');await pg.click('[aria-label="Split after this page"]');await pg.waitForTimeout(1500);ok('split gives two files',names.join()==='sample-part1.pdf,sample-part2.pdf',names);
+await pg.screenshot({path:'p2.png'});await pg.goto('http://localhost:8795/p/Sheet');await pg.waitForTimeout(700);const bar=await pg.locator('.lg-sheet .lg-cmd').first().boundingBox();ok('sheet bar is one slim row',bar.height<=50,bar);await pg.click('.lg-sheet [aria-label="Borders and layout"] >> nth=0');await pg.screenshot({path:'p3.png'});
+ok('no page errors',!errs.length,errs.slice(0,4));console.log('fails',fails);await b.close();process.exit(0)}
