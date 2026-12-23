@@ -1,0 +1,16 @@
+
+/* ================= DxfViewer ================= */
+.lg-dxf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-family: var(--font-sans, system-ui); color: var(--foreground, #0b0b0c); }
+.lg-dxf-body { display: flex; gap: 8px; height: 560px; min-width: 0; }
+.lg-dxf-layers { flex: none; width: 170px; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; background: var(--surface, #fff); font-size: 13px; }
+.lg-dxf-layers[hidden] { display: none; }
+.lg-dxf-layers label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+.lg-dxf-layers label i { flex: none; width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.lg-dxf-layers label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-dxf-all { display: flex; gap: 4px; margin-bottom: 4px; }
+.lg-dxf-view { position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; }
+.lg-dxf-view:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+.lg-dxf-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.lg-dxf[data-tool="measure"] canvas { cursor: crosshair; }
+.lg-dxf :is(.lg-dxf-layers, .lg-dxf-view, .lg-dxf-layers i) { corner-shape: squircle !important; }
+@media (max-width: 640px) { .lg-dxf-layers { width: 120px; } }

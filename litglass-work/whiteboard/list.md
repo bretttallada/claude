@@ -8,3 +8,5 @@ LitquidGlass.listWidget(host, { size: 'm', label: 'Site to-dos', tableId: 'todo'
 ```
 
 Pass `table` for your own rows or `source` for any Sheet data source. It uses the first checkbox column for done and a date column named Due or By for due dates. `filter` takes `is`, `not`, `contains`, `empty` and `before` (`'today'`). Ticking, renaming and adding write back to the table and its source. A Sheet or another widget on the same table id updates with it. It does not yet follow a DataTable on the same page.
+
+People can pick the widget's colour and icon from the square beside its title; the choice is kept in that browser. Set `colour` and `icon` for the starting look, `pickLook: false` to hide the picker, and `onLook` to save the choice yourself.
