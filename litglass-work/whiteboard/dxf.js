@@ -179,6 +179,7 @@
     function say(t) { status.textContent = t || ''; }
     var bPan = cmd.button('Pan', 'select', function () { setTool('pan'); }), bMeasure = cmd.button('Measure', null, function () { setTool('measure'); }, 'Measure');
     var bLayers = cmd.button('Layers', 'pages', function () { setPanel(panel.hidden); }, 'Layers'), bDark = cmd.button('Dark background', null, function () { dark = !dark; bDark.setAttribute('aria-pressed', String(dark)); layers(); paint(); }, 'Dark');
+    if (look.layers === undefined && host.clientWidth && host.clientWidth <= 640) setPanel(false);
     cmd.group([cmd.button('Open a DXF', 'open', function () { file.value = ''; file.click(); }, 'Open'), cmd.button('Download a picture', 'download', save)]);
     cmd.group([bPan, bMeasure]); cmd.group([bLayers, bDark]);
     cmd.group([cmd.button('Zoom out', 'minus', function () { zoom(1 / 1.3); }), cmd.button('Zoom in', 'plus', function () { zoom(1.3); }), cmd.button('Fit drawing', 'fit', fit)]).classList.add('is-end');

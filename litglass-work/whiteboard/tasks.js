@@ -276,7 +276,8 @@
           g.append(svg('path', { 'class': 'is-link' + (critical && D.get(l.id).critical && D.get(x[0].id).critical ? ' is-critical' : ''), d: 'M' + from + ' ' + a.y + 'h' + out + 'V' + (b.y - (b.y > a.y ? 15 : -15)) + 'H' + (to + into * 8) + 'V' + b.y + 'H' + to + 'm' + into * 5 + ' -4l' + -into * 5 + ' 4 ' + into * 5 + ' 4' }));
         });
       });
-      var wrap = el('div', 'lg-tk-gwrap'), sc = el('div', 'lg-tk-gscroll'); sc.tabIndex = 0; sc.setAttribute('aria-label', 'Timeline'); sc.append(g); wrap.append(table, sc); body.append(wrap);
+      var wrap = el('div', 'lg-tk-gwrap'), sc = el('div', 'lg-tk-gscroll'); sc.tabIndex = 0; sc.setAttribute('aria-label', 'Timeline');
+      sc.addEventListener('lg-pinch', function (e) { var steps = [5, 12, 26], i = steps.indexOf(dayW), j = Math.max(0, Math.min(2, i + (e.detail > 1.2 ? 1 : e.detail < 0.83 ? -1 : 0))); if (j !== i) { dayW = steps[j]; draw(); } }); sc.append(g); wrap.append(table, sc); body.append(wrap);
     }
     /* ----- timeline: what happened and what is coming, by date ----- */
     var KINDS = ['Milestone', 'Event', 'Appointment', 'Meeting', 'Completed'];

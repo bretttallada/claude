@@ -95,6 +95,7 @@
     /* ----- showing ----- */
     function viewport(p, scale) { return files[p.f].pages[p.i].getViewport({ scale: scale, rotation: p.rot }); }
     function setZoom(z) { zoom = Math.max(0.25, Math.min(4, z)); build(); }
+    view.addEventListener('lg-pinch', function (e) { setZoom(zoom * e.detail); });
     function fit() { if (!pages.length) return; var w = viewport(pages[0], 1).width; setZoom(Math.min(1.5, (view.clientWidth - 40 || w) / w)); }
     function canvas(p, scale, c) {
       var vp = viewport(p, scale), ratio = Math.min(2, window.devicePixelRatio || 1);

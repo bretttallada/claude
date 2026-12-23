@@ -31,7 +31,7 @@
     cmd.group([toggle('Wireframe', 'Wire', function () { return wire; }, function (v) { wire = v; materials(function (m) { m.wireframe = v; }); }), toggle('Grid', 'Grid', function () { return showGrid; }, function (v) { showGrid = v; if (grid) grid.visible = v; }),
       toggle('Dark background', 'Dark', function () { return dark; }, function (v) { dark = v; background(); }), toggle('Z is up', 'Z up', function () { return zUp; }, function (v) { zUp = v; if (model) { model.rotation.x = v ? -Math.PI / 2 : 0; ground(); fit(); } }), bPlay]);
     cmd.group([cmd.button('Zoom out', 'minus', function () { zoom(1 / 1.25); }), cmd.button('Zoom in', 'plus', function () { zoom(1.25); }), cmd.button('Fit model', 'fit', function () { fit(); })]).classList.add('is-end');
-    setPanel(look.parts !== false);
+    setPanel(look.parts === undefined ? (host.clientWidth || window.innerWidth) > 640 : look.parts);
 
     var ready = load(opts.base || BASE).then(function (l) {
       L = l; T = l.THREE;

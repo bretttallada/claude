@@ -1,0 +1,35 @@
+
+/* phones: the workspace takes most of the screen but always leaves room to scroll the page past it */
+.lg-tk-gscroll, .lg-sheet-scroll, .lg-pdf-view, .lg-dxf-layers, .lg-3d-parts, .lg-pdf-rail { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.lg-tk-gscroll, .lg-sheet-scroll, .lg-pdf-view { touch-action: pan-x pan-y; }
+.lg-gx-cv, .lg-3d-view, .lg-dxf-view { touch-action: none; }
+.lg-album.is-viewing .lg-album-stage { overflow: hidden; }
+.lg-album-stage.is-zoomed { touch-action: none; }
+@media (max-width: 640px) {
+  .lg-shell { padding: 8px; border-radius: 20px; }
+  .lg-root .lg-stage, .lg-stage.is-calm { padding: 6px !important; }
+  /* one swipeable row of tools; menus open as a sheet at the bottom */
+  .lg-cmd { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; justify-content: flex-start; }
+  .lg-cmd::-webkit-scrollbar { display: none; }
+  .lg-cmd > * { flex: none; }
+  .lg-cmd-g { flex-wrap: nowrap !important; }
+  .lg-cmd-g.is-end { margin-left: 0; }
+  .lg-cmd-pop { position: fixed !important; z-index: 1000; left: 10px !important; right: 10px !important; top: auto !important; bottom: 10px !important; width: auto !important; max-width: none !important; max-height: 55vh; overflow: auto; }
+  .lg-pdf-body, .lg-dxf-body, .lg-3d-body { height: 68vh !important; height: 68svh !important; min-height: 320px; }
+  .lg-mm-cv { height: 68vh !important; height: 68svh !important; min-height: 320px; }
+  .lg-gx-cv { min-height: 0; height: 62vh; height: 62svh; }
+  .lg-album-stage { height: 60vh; height: 60svh; }
+  .lg-tk-gscroll, .lg-sheet-scroll { max-height: 68vh; max-height: 68svh; overflow: auto; }
+  .lg-pdf-rail { display: none; }
+  .lg-dxf-layers, .lg-3d-parts { width: 130px; }
+}
+@media (pointer: coarse) {
+  .lg-cmd-b, .lg-ctx button { min-height: 40px; min-width: 40px; }
+  .lg-mm-cv, .lg-gx-cv, .lg-3d-view, .lg-dxf-view { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+.lg-tk-gwrap { touch-action: pan-x pan-y; }
+@media (max-width: 640px) {
+  /* Gantt: keep the task names, give the rest of the width to the chart */
+  .lg-tk .lg-tk-wbs { flex: none; width: 120px; grid-template-columns: 120px !important; }
+  .lg-tk-wbs > :nth-child(3n+2), .lg-tk-wbs > :nth-child(3n) { display: none !important; }
+}
