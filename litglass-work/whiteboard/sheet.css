@@ -1,0 +1,27 @@
+
+/* ================= Sheet ================= */
+.lg-sheet { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0, 1fr); font-family: var(--font-sans, system-ui); color: var(--foreground, #0b0b0c); }
+.lg-sheet .lg-wb-name { flex: 1 1 120px; font-weight: 700; }
+.lg-sheet-scroll { overflow: auto; max-height: var(--lg-sheet-h, 320px); border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: calc(12px * var(--lg-rk, 1)); background: var(--surface, #fff); }
+.lg-sheet-scroll > p { margin: 12px; font-size: 13px; }
+.lg-sheet-t { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+.lg-sheet-t th, .lg-sheet-t td { border: 0; border-right: 1px solid var(--border, rgba(20,24,40,.14)); border-bottom: 1px solid var(--border, rgba(20,24,40,.14)); padding: 0 8px; height: 30px; min-width: 84px; max-width: 260px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-sheet-t thead th { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); padding: 0; }
+.lg-sheet-t .lg-sheet-n { min-width: 30px; width: 30px; text-align: center; color: var(--muted-foreground, #55555e); font-weight: 500; }
+.lg-sheet-head { display: flex; align-items: baseline; gap: 6px; width: 100%; height: 30px; padding: 0 8px; border: 0; background: transparent; color: inherit; font: 700 12px/30px var(--font-sans, system-ui); cursor: pointer; }
+.lg-sheet-head small { color: var(--muted-foreground, #55555e); font-weight: 500; }
+.lg-sheet-t td.is-number { text-align: right; font-variant-numeric: tabular-nums; }
+.lg-sheet-t td.is-check { text-align: center; cursor: pointer; }
+.lg-sheet-t td:focus { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+.lg-sheet-t tfoot td, .lg-sheet-t tfoot th { font-weight: 700; }
+.lg-sheet-t td input, .lg-sheet-t td select { width: 100%; box-sizing: border-box; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; outline: none; text-align: inherit; }
+.lg-sheet-col { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lg-sheet-col[hidden] { display: none; }
+.lg-wb-item.is-table { overflow: hidden; background: var(--surface, #fff); border: 1px solid var(--border-strong, rgba(20,24,40,.3)); border-radius: calc(var(--k) * 8px); }
+.lg-wb-table { padding: calc(var(--k) * 6px); font-size: calc(var(--k) * 12px); text-align: left; }
+.lg-wb-table b { display: block; font-size: calc(var(--k) * 13px); margin-bottom: calc(var(--k) * 4px); }
+.lg-wb-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lg-wb-table th, .lg-wb-table td { border: 0; border-top: 1px solid var(--border, rgba(20,24,40,.2)); padding: 0 calc(var(--k) * 4px); height: calc(var(--k) * 23px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.lg-wb-table .is-total td { font-weight: 700; }
+.lg-wb .lg-mm-panel.is-wide { max-height: calc(100% - 68px); }
+@media (forced-colors: active) { .lg-sheet-t td:focus { outline-color: Highlight; } }

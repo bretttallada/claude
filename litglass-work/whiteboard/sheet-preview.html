@@ -1,0 +1,15 @@
+<!-- @dsCard group="Data" height=520 subtitle="Small editable tables: formulas, paste from a spreadsheet, CSV and Excel import, shown live on a whiteboard" -->
+<div class="lg-root" style="padding:12px">
+  <div class="lg-stage" data-light style="min-height:496px;padding:16px;box-sizing:border-box"><div data-lit="card" data-lit-frost="16" style="padding:14px;border-radius:22px"><div class="sheet-demo"></div></div></div>
+</div>
+<script>
+(function () {
+  var LG = window.LitquidGlass;
+  function row(id, a, b, c, d, e) { return { id: id, a: a, b: b, c: c, d: d, e: e }; }
+  LG.sheet(document.querySelector('.sheet-demo'), { table: { id: 'demo-fixtures', name: 'Lobby fixtures', columns: [
+    { key: 'a', name: 'Fixture' }, { key: 'b', name: 'Qty', type: 'number', total: 'sum' }, { key: 'c', name: 'Watts', type: 'number' },
+    { key: 'd', name: 'Load', type: 'number', total: 'sum' }, { key: 'e', name: 'Ordered', type: 'check' }
+  ], rows: [row('1', 'Cove strip', '12', '14', '=B1*C1', 'true'), row('2', 'Downlight', '18', '9', '=B2*C2', ''), row('3', 'Desk pendant', '2', '32', '=B3*C3', '')] } });
+  LG.stage(document.querySelector('.lg-stage'), { seed: 9 });
+})();
+</script>

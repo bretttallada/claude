@@ -12,4 +12,6 @@ Select a note or shape and click or drag a + to add a connected one (Ctrl + arro
 
 Scenes saves named views (position and zoom) with the board: go to, rename, update or delete them. They are in `diagram.scenes`, travel in JSON export, and reach `save` as `changes.diagram`. Scene changes are not part of undo.
 
+The Table tool (G) puts a Sheet on the board: a new one, or one the app already has in `LitquidGlass.tables`. Edits show wherever that table appears. Pass `source(descriptor)` in the options to edit tables backed by a service.
+
 One person edits at a time. Boards hold up to 2,000 objects. Table definitions for SharePoint and Dataverse are in schema/.
