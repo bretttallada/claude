@@ -18,4 +18,8 @@ Scrolling moves the board, Shift + scroll or a thumb wheel moves it sideways, Ct
 
 Shapes, sticky notes, tables and pictures have a fill opacity slider (0 to 100%). Text and outlines stay solid. It is kept in the saved board and in exports.
 
+With Apple Pencil or another stylus, pick the pen or highlighter and write. A hand resting on the screen is ignored while the pencil is down, and after the pencil has been used one finger moves the board and two fingers zoom.
+
+Settings for the selection or the drawing tool sit in a bar across the top. Its Colours button opens swatches or a colour wheel, with a hex field; star a colour to keep it in the bar. Favourites are kept in the browser, or pass `favourites` and `onFavourites` to keep them yourself.
+
 One person edits at a time. Boards hold up to 2,000 objects. Table definitions for SharePoint and Dataverse are in schema/.

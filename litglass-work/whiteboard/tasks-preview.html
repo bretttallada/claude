@@ -1,0 +1,7 @@
+<div id="t" style="padding:12px"></div>
+<script>
+(function(){var cols=[['title','Title'],['done','Done','check'],['list','List'],['section','Section'],['due','Due','date'],['start','Start','date'],['days','Days','number'],['priority','Priority','choice',['High','Medium','Low']],['flag','Flagged','check'],['who','Assigned'],['tags','Tags'],['progress','Progress','number'],['repeat','Repeat','choice',['Daily','Weekly','Monthly','Yearly']],['after','After'],['parent','Parent'],['base0','Baseline start','date'],['base1','Baseline finish','date'],['notes','Notes']];
+var x=new Date();while(x.getDay()!==1)x.setDate(x.getDate()+1);var mon=x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);
+var rows=[['a','Design','','',''],['b','Survey site','a','3',''],['c','Draw lighting plan','a','5','b:FS:0'],['d','Client sign-off','a','0','c:FS:0'],['e','Order fixtures','','8','d:FS:0'],['f','First fix wiring','','6','d:FS:0'],['g','Install fixtures','','4','e:FS:0,f:FS:0'],['h','Commission','','2','g:FS:0']].map(function(r,i){return{id:r[0],title:r[1],parent:r[2],days:r[3],after:r[4],start:i===1?mon:'',list:'Project',section:i<4?'Design':'Install',who:i%2?'Sam':'Alex',priority:i===4?'High':''}});
+window.LitquidGlass.tasks(document.getElementById('t'),{view:'gantt',table:{id:'demo-tasks',name:'Tasks',columns:cols.map(function(c){return{key:c[0],name:c[1],type:c[2]||'text',choices:c[3]}}),rows:rows}})})();
+</script>

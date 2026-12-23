@@ -25,3 +25,22 @@
 .lg-wb-table .is-total td { font-weight: 700; }
 .lg-wb .lg-mm-panel.is-wide { max-height: calc(100% - 68px); }
 @media (forced-colors: active) { .lg-sheet-t td:focus { outline-color: Highlight; } }
+/* ribbon */
+.lg-sheet-ribbon { display: flex; flex-wrap: wrap; align-items: stretch; row-gap: 10px; padding: 8px 4px 4px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 18px; corner-shape: squircle; background: var(--surface, #fff); }
+.lg-sheet-ribbon .lg-rb-sec { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 4px; padding: 0 10px; border-right: 1px solid var(--border, rgba(20,24,40,.16)); }
+.lg-sheet-ribbon .lg-rb-sec[hidden] { display: none; }
+.lg-sheet-rows { display: grid; gap: 6px; justify-items: start; }
+.lg-sheet-line { display: flex; gap: 4px; align-items: center; }
+.lg-sheet-ribbon .lg-mm-btn { min-height: 30px; border-radius: 12px; corner-shape: squircle; }
+.lg-sheet-ribbon [aria-pressed="true"] { background: var(--foreground, #0b0b0c); color: var(--surface, #fff); }
+.lg-sheet-ribbon .is-b { font-weight: 800; } .lg-sheet-ribbon .is-i { font-style: italic; } .lg-sheet-ribbon .is-u { text-decoration: underline; }
+.lg-sheet-ink { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.lg-sheet-ink input { width: 30px; height: 26px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.lg-sheet-ribbon input[type="search"] { width: 150px; }
+.lg-sheet-t thead th { position: sticky; }
+.lg-sheet-grip { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
+.lg-sheet-grip:hover, .lg-sheet-grip:focus-visible { background: var(--ring, #2563eb); outline: none; }
+.lg-sheet-t td.is-sel { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--ring, #2563eb) 18%, transparent); }
+.lg-sheet-t td.has-all { box-shadow: inset 0 0 0 1px var(--foreground, #0b0b0c); }
+.lg-sheet-t td.has-bottom { border-bottom: 2px solid var(--foreground, #0b0b0c); }
+.lg-sheet :is(.lg-wb-name, .lg-sheet-scroll, .lg-mm-btn) { corner-shape: squircle !important; }

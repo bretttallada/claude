@@ -80,3 +80,47 @@
 .lg-wb-item.is-note.is-faint { color: var(--foreground, #0b0b0c); }
 .lg-wb .lg-wb-item.is-table { background: color-mix(in srgb, var(--surface, #fff) calc(var(--fo, 1) * 100%), transparent); }
 .lg-wb-item.is-image img { opacity: var(--fo, 1); }
+/* stops the iPad's text selection and press-and-hold menu under a finger or pencil */
+.lg-wb .lg-mm-cv { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.lg-wb .lg-wb-input { -webkit-user-select: text; user-select: text; }
+/* settings bar: docked across the top, one roomy row that scrolls sideways when narrow, so the board never jumps */
+.lg-wb { position: relative; }
+.lg-wb .lg-wb-ctx { position: static; flex-wrap: nowrap; justify-content: flex-start; gap: 0; width: auto; max-width: none; height: 62px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.lg-wb .lg-wb-ctx[hidden] { display: none; }
+.lg-wb .lg-wb-ctx > * { flex: none; padding: 0 12px; border-left: 1px solid var(--border, rgba(20,24,40,.16)); }
+.lg-wb .lg-wb-ctx > :first-child { border-left: 0; padding-left: 4px; }
+.lg-wb .lg-wb-ctx > input.lg-wb-op { width: 140px; margin: 0 12px; padding: 0; border: 0; }
+.lg-wb .lg-wb-ctx > button { padding: 0 12px; margin: 0 6px; border-left: 0; }
+.lg-wb .lg-wb-ctx .lg-wb-group { flex-wrap: nowrap; gap: 6px; }
+.lg-wb .lg-wb-ctx .lg-mm-btn { min-height: 34px; }
+.lg-wb .lg-wb-ctx .lg-fc-swatches { flex-wrap: nowrap; align-items: center; gap: 7px; }
+.lg-wb-hint { font-size: 13px; color: var(--muted-foreground, #55555e); white-space: nowrap; }
+/* squircle swatches */
+.lg-wb .lg-fc-swatch { width: 30px; height: 30px; flex: none; border-radius: 11px; corner-shape: squircle !important; }
+.lg-wb-picker { position: absolute; right: 16px; z-index: 6; width: 300px; max-width: calc(100% - 32px); max-height: 440px; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border, rgba(20,24,40,.2)); border-radius: 16px; background: var(--surface, #fff); color: var(--foreground, #0b0b0c); }
+.lg-wb-picker[hidden] { display: none; }
+.lg-wb-picker small { font-size: 12px; color: var(--muted-foreground, #55555e); }
+.lg-wb-picker-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lg-wb-picker [aria-pressed="true"]:not(.lg-fc-swatch) { font-weight: 700; outline: 2px solid var(--foreground, #0b0b0c); }
+.lg-wb-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+.lg-wb .lg-wb-grid .lg-fc-swatch { width: 100%; height: auto; aspect-ratio: 1; border-radius: 9px; }
+.lg-wb-wheel { position: relative; justify-self: center; width: 200px; height: 200px; border-radius: 50%; corner-shape: round; touch-action: none; cursor: crosshair; background: radial-gradient(closest-side, #fff, transparent), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.lg-wb-wheel:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: 3px; }
+.lg-wb-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #fff; border-radius: 7px; corner-shape: squircle; outline: 1px solid #000; pointer-events: none; }
+.lg-wb-light { width: 100%; accent-color: var(--ring, #2563eb); }
+.lg-wb-preview { flex: none; width: 34px; height: 34px; border-radius: 12px; corner-shape: squircle; border: 1px solid var(--border-strong, rgba(20,24,40,.3)); }
+.lg-wb-picker .lg-wb-name { width: 0; flex: 1; }
+/* ribbon: labelled sections, two rows of tools, a steady height */
+.lg-wb .lg-wb-ctx { height: 122px; align-items: stretch; padding: 8px 6px 4px; }
+.lg-wb .lg-wb-ctx > .lg-rb-sec { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 4px; padding: 0 12px; }
+.lg-wb .lg-wb-ctx > :first-child.lg-rb-sec { padding-left: 4px; }
+.lg-rb-sec > small { font-size: 11px; color: var(--muted-foreground, #55555e); white-space: nowrap; }
+.lg-rb-tools { display: flex; flex-direction: column; flex-wrap: wrap; align-content: center; justify-content: center; gap: 6px; height: 82px; }
+.lg-wb .lg-wb-ctx .lg-rb-tools > .lg-wb-group { flex-wrap: wrap; justify-content: center; max-width: 190px; }
+.lg-wb .lg-wb-ctx .lg-fc-swatches { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 30px); gap: 8px; }
+.lg-wb .lg-wb-ctx .lg-fc-swatches > .lg-mm-btn { grid-row: span 2; align-self: center; }
+.lg-wb .lg-wb-ctx .lg-wb-op { width: 140px; }
+.lg-wb .lg-wb-ctx > .lg-wb-hint { align-self: center; border: 0; }
+/* squircles everywhere; only the colour wheel stays round */
+.lg-wb :is(.lg-mm-btn, .lg-wb-tool, .lg-wb-name, .lg-wb-rail, .lg-wb-ctx, .lg-wb-picker, .lg-mm-cv, .lg-mm-zoom, .lg-mm-panel, .lg-wb-item.is-note, .lg-wb-item.is-table, .lg-wb-item.is-frame) { corner-shape: squircle !important; }
+.lg-wb .lg-mm-btn { border-radius: 14px; }

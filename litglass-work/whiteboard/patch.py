@@ -14,7 +14,7 @@ h=rd('index.html')
 entry=json.dumps({"name":"Whiteboard","group":"Data","sub":"A free canvas: pen, sticky notes, shapes, connectors and frames; export PNG, SVG and JSON","h":720,"doc":True},separators=(',',':'))
 assert h.count(',{"name":"Cover"')==1
 sheet=json.dumps({"name":"Sheet","group":"Data","sub":"Small editable tables: formulas, paste from a spreadsheet, CSV and Excel import, shown live on a whiteboard","h":520,"doc":True},separators=(',',':'))
-h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224070000'); wr('index.html',h)
+h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224090000'); wr('index.html',h)
 m=rd('manifest.json')
 a='"summary": "An editable flowchart with CSV and JSON import and export."\n    }'
 assert a in m
@@ -79,3 +79,18 @@ sub('components/GraphExplorer/preview.html',"g.addEventListener('pointerdown', f
 sub('components/GraphExplorer/preview.html',"cv.addEventListener('wheel', function (ev) { ev.preventDefault(); S.k = Math.max(.3, Math.min(3, S.k * (ev.deltaY < 0 ? 1.1 : .9))); paint(); }, { passive: false });",
 """window.LitquidGlass.wheel(cv, { pan: function (dx, dy) { S.tx -= dx; S.ty -= dy; paint(); }, zoom: function (f, x, y) { var r = cv.getBoundingClientRect(), k = Math.max(.3, Math.min(3, S.k * f)), s = k / S.k, cx = x - r.left - r.width / 2, cy = y - r.top - r.height / 2; S.tx = cx - (cx - S.tx) * s; S.ty = cy - (cy - S.ty) * s; S.k = k; paint(); } });""")
 
+
+# list widget, tasks and the Office viewer
+NEW=[('ListWidget','list','Condensed to-do lists in four sizes, connected to a table',560),('Tasks','tasks','Tasks as a list, board or Gantt chart with dependencies',640),('OfficeViewer','office','Word, Excel and PowerPoint files through Office for the web',460)]
+js=rd('components/bundle.js').rstrip('\n')+'\n'+''.join((s/(n+'.js')).read_text() for _,n,_,_ in NEW); wr('components/bundle.js',js)
+wr('components/bundle.css',rd('components/bundle.css').rstrip('\n')+'\n'+''.join((s/(n+'.css')).read_text() for _,n,_,_ in NEW))
+h=rd('index.html'); m=rd('manifest.json'); d=json.loads(rd('docs.json'))
+for name,n,sub_,height in NEW:
+    (w/'components'/name).mkdir(exist_ok=True); wr('components/'+name+'/preview.html',(s/(n+'-preview.html')).read_text())
+    h=h.replace(',{"name":"Cover"',','+json.dumps({"name":name,"group":"Data","sub":sub_,"h":height,"doc":True},separators=(',',':'))+',{"name":"Cover"',1)
+    a='"summary": "Small editable tables that can show inside other components."\n    }'; assert a in m
+    m=m.replace(a,a+',\n    '+json.dumps({"name":name,"group":"Data","summary":sub_+'.'}))
+    a='"components/Sheet/preview.html"'; i=m.index(a); ind=m[m.rfind('\n',0,i)+1:i]; m=m.replace(a,a+',\n'+ind+'"components/'+name+'/preview.html"',1)
+    d[name]=(s/(n+'.md')).read_text()
+h=re.sub(r'\?v=202612240\d+','?v=20261224100000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
+raw=rd('docs.json'); wr('docs.json', json.dumps(d,ensure_ascii=False,indent=(2 if raw.startswith('{\n') else None),separators=None if raw.startswith('{\n') else (',',':'))+('\n' if raw.endswith('\n') else ''))

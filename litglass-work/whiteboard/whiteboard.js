@@ -199,8 +199,9 @@
     opts = opts || {};
     var data, map = new Map(), els = new Map(), sel = new Set(), tool = 'select', shapeKind = 'rect', snapOn = true, space = false;
     var defaults = { pen: { sw: 3 }, highlight: { sw: 16 }, note: { colour: '4', size: 15 }, text: { size: 18 }, shape: { fill: 1, sw: 2 }, connector: { path: 'straight', arrows: 'end', sw: 2 }, frame: {} };
-    var undo = [], redo = [], clip = [], readOnly = !!opts.readOnly, editing = null, epoch = 0, op = null, lastK = 0, touches = new Map(), pinch = null;
+    var undo = [], redo = [], clip = [], readOnly = !!opts.readOnly, editing = null, epoch = 0, op = null, lastK = 0, touches = new Map(), pinch = null, pencil = false, penDown = null;
 
+    var picker2 = el('div', 'lg-wb-picker');
     var rootEl = el('div', 'lg-mm lg-wb'); rootEl.setAttribute('data-lit', 'card'); rootEl.setAttribute('data-lit-frost', '16');
     var bar = el('div', 'lg-mm-bar'), title = el('h3', 'lg-mm-title'), tools = el('div', 'lg-mm-tools');
     tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Whiteboard');
@@ -239,9 +240,9 @@
     tools.append(frames, bScenes, bList, bUndo, bRedo, bSnap, bImport, bExport);
     zoomBox.append(button('Zoom in', '+', function () { view.zoom(1.2); }), button('Zoom out', '\u2212', function () { view.zoom(1 / 1.2); }), button('Fit all', '\u26F6', function () { fit(); }));
     layer.append(wires);
-    cv.append(layer, guides, handles, marquee, ctx, zoomBox);
+    cv.append(layer, guides, handles, marquee, zoomBox);
     main.append(rail, cv); bar.append(title, tools);
-    rootEl.append(bar, main, panel, help, status, file, picker); host.textContent = ''; host.append(rootEl);
+    rootEl.append(bar, ctx, main, picker2, panel, help, status, file, picker); host.textContent = ''; host.append(rootEl);
     if (readOnly) { bList.hidden = bUndo.hidden = bRedo.hidden = bSnap.hidden = bImport.hidden = true; }
 
     var view = LG.canvasView(cv, { min: MIN_K, max: MAX_K, ignore: '.lg-mm-zoom, .lg-wb-ctx', paint: paint });
@@ -431,20 +432,78 @@
       }
       place();
     }
-    function place() {
-      if (ctx.hidden) return;
-      var list = chosen(), x = 8, y = 8;
-      if (list.length) {
-        var b = bounds(list, map), a = screen([b.x, b.y]), z = screen([b.x + b.w, b.y + b.h]);
-        x = (a[0] + z[0]) / 2 - ctx.offsetWidth / 2; y = a[1] - ctx.offsetHeight - 36;
-        if (y < 8) y = z[1] + 36;
-      }
-      ctx.style.left = Math.max(6, Math.min(cv.clientWidth - ctx.offsetWidth - 6, x)) + 'px';
-      ctx.style.top = Math.max(6, Math.min(cv.clientHeight - ctx.offsetHeight - 6, y)) + 'px';
-    }
+    function place() {} /* the settings bar is docked above the board */
 
     /* ----- context palette: only what applies to the tool or selection ----- */
     /* The palette is rebuilt after each change, so keyboard focus is put back where it was. */
+    /* ----- colour picker: swatches or wheel, with favourites ----- */
+    var colourFor = null, pickTab = 'swatches', draft = '#3b82f6', favourites = readFavourites();
+    picker2.hidden = true; picker2.setAttribute('role', 'dialog'); picker2.setAttribute('aria-label', 'Colours');
+    function isHex(c) { return /^#[0-9a-f]{6}$/i.test(c); }
+    function readFavourites() { var a = opts.favourites; if (!a) try { a = JSON.parse(localStorage.getItem('lg-wb-favourites')); } catch (e) {} return (Array.isArray(a) ? a : []).filter(function (c) { return /^#[0-9a-f]{6}$/i.test(c); }).slice(0, 16); }
+    function keepFavourites() { try { localStorage.setItem('lg-wb-favourites', JSON.stringify(favourites)); } catch (e) {} if (opts.onFavourites) opts.onFavourites(favourites.slice()); }
+    function hsl(h, sat, l) { var a = sat * Math.min(l, 1 - l); function f(n) { var k = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return ('0' + Math.round(v * 255).toString(16)).slice(-2); } return '#' + f(0) + f(8) + f(4); }
+    function toHsl(c) { var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16) / 255; }), mx = Math.max.apply(null, v), mn = Math.min.apply(null, v), d = mx - mn, l = (mx + mn) / 2, h = 0;
+      if (d) h = mx === v[0] ? ((v[1] - v[2]) / d + 6) % 6 : mx === v[1] ? (v[2] - v[0]) / d + 2 : (v[0] - v[1]) / d + 4;
+      return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }
+    function choose(c) { draft = c.toLowerCase(); if (colourFor) colourFor.set(draft); paintPicker(); }
+    function swatch(c, label) { var b = button(label || 'Colour ' + c, '', function () { choose(c); }, 'lg-fc-swatch'); b.style.background = c; b.setAttribute('aria-pressed', String(colourFor && colourFor.get() === c)); return b; }
+    function paintPicker() {
+      if (!colourFor) return;
+      var now = colourFor.get(); if (isHex(now)) draft = now.toLowerCase();
+      var focus = picker2.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
+      picker2.textContent = ''; picker2.style.top = ctx.offsetTop + ctx.offsetHeight + 4 + 'px';
+      var tabs = el('div', 'lg-wb-group'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Picker view');
+      [['swatches', 'Swatches'], ['wheel', 'Wheel']].forEach(function (t) { var b = button(t[1] + ' view', t[1], function () { pickTab = t[0]; paintPicker(); }); b.setAttribute('aria-pressed', String(pickTab === t[0])); tabs.append(b); });
+      var close = button('Close colours', '\u2715', function () { picker2.hidden = true; });
+      var top = el('div', 'lg-wb-picker-row'); top.append(tabs, close); picker2.append(top);
+      if (pickTab === 'swatches') {
+        var grid = el('div', 'lg-wb-grid');
+        [0.82, 0.68, 0.55, 0.43, 0.3].forEach(function (l) { [0, 28, 48, 100, 165, 200, 225, 265, 325].forEach(function (h) { grid.append(swatch(hsl(h, 0.72, l))); }); });
+        [1, 0.85, 0.7, 0.55, 0.4, 0.28, 0.18, 0.08, 0].forEach(function (l) { grid.append(swatch(hsl(0, 0, l))); });
+        picker2.append(grid);
+      } else {
+        var v = toHsl(draft), h = v[0], sat = v[1], light = Math.min(0.85, Math.max(0.15, v[2]));
+        var wheel = el('div', 'lg-wb-wheel'), dot = el('span', 'lg-wb-dot'), range = el('input', 'lg-wb-light'), live = draft;
+        wheel.tabIndex = 0; wheel.setAttribute('role', 'slider'); wheel.setAttribute('aria-label', 'Colour wheel: left and right change hue, up and down change strength'); wheel.setAttribute('aria-valuetext', draft);
+        function show() { dot.style.left = 50 + Math.sin(h * Math.PI / 180) * sat * 50 + '%'; dot.style.top = 50 - Math.cos(h * Math.PI / 180) * sat * 50 + '%'; live = hsl(h, sat, light); dot.style.background = live; preview.style.background = live; hexIn.value = live; }
+        function at(e) { var b = wheel.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; h = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; sat = Math.min(1, Math.hypot(x, y) / (b.width / 2)); show(); }
+        wheel.addEventListener('pointerdown', function (e) { e.preventDefault(); wheel.focus(); try { wheel.setPointerCapture(e.pointerId); } catch (x) {} at(e); wheel.onpointermove = at; });
+        wheel.addEventListener('pointerup', function (e) { if (!wheel.onpointermove) return; wheel.onpointermove = null; at(e); choose(live); });
+        wheel.addEventListener('keydown', function (e) { var k = e.key; if (k === 'ArrowLeft') h = (h + 355) % 360; else if (k === 'ArrowRight') h = (h + 5) % 360; else if (k === 'ArrowUp') sat = Math.min(1, sat + 0.05); else if (k === 'ArrowDown') sat = Math.max(0, sat - 0.05); else return; e.preventDefault(); show(); choose(live); });
+        range.type = 'range'; range.min = 15; range.max = 85; range.value = Math.round(light * 100); range.setAttribute('aria-label', 'Lightness');
+        range.addEventListener('input', function () { light = range.value / 100; show(); }); range.addEventListener('change', function () { choose(live); });
+        wheel.append(dot); picker2.append(wheel, range);
+      }
+      var row = el('div', 'lg-wb-picker-row'), preview = el('span', 'lg-wb-preview'), hexIn = el('input', 'lg-wb-name'), saved = favourites.indexOf(draft) >= 0;
+      preview.style.background = draft; hexIn.value = draft; hexIn.maxLength = 7; hexIn.setAttribute('aria-label', 'Hex colour');
+      hexIn.addEventListener('change', function () { var c = hexIn.value.trim(); if (c.charAt(0) !== '#') c = '#' + c; if (isHex(c)) choose(c); else hexIn.value = draft; });
+      var fav = button(saved ? 'Remove from favourites' : 'Add to favourites', saved ? '\u2605 Saved' : '\u2606 Favourite', function () {
+        var c = hexIn.value.toLowerCase(), i = favourites.indexOf(c);
+        if (i >= 0) favourites.splice(i, 1); else if (isHex(c)) { favourites.push(c); if (favourites.length > 16) favourites.shift(); }
+        keepFavourites(); options(); paintPicker();
+      });
+      row.append(preview, hexIn, fav); picker2.append(row);
+      var favs = el('div', 'lg-wb-grid'); favs.setAttribute('role', 'group'); favs.setAttribute('aria-label', 'Favourites');
+      favourites.forEach(function (c) { favs.append(swatch(c, 'Saved colour ' + c)); });
+      picker2.append(el('small', null, favourites.length ? 'Favourites' : 'No favourites yet'), favs);
+      if (pickTab === 'wheel') show();
+      if (focus) { var again = picker2.querySelector('[aria-label="' + CSS.escape(focus) + '"]'); if (again) again.focus({ preventScroll: true }); }
+    }
+    picker2.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { picker2.hidden = true; cv.focus({ preventScroll: true }); } });
+    cv.addEventListener('pointerdown', function () { picker2.hidden = true; }, true);
+    /* gathers the settings into labelled ribbon sections */
+    function ribbon() {
+      var secs = new Map();
+      Array.from(ctx.children).forEach(function (k) {
+        var label = k.getAttribute('aria-label') || '';
+        var name = k.classList.contains('lg-fc-swatches') ? 'Colour' : /^(Width|Smoothing)/.test(label) ? 'Line' : label === 'Size of note' ? 'Note' : /^(Text size|Weight)/.test(label) ? 'Text' :
+          k.classList.contains('lg-wb-op') ? 'Fill opacity' : k.tagName === 'SELECT' || label === 'Fill' ? 'Shape' : 'Arrange';
+        if (!secs.has(name)) secs.set(name, []); secs.get(name).push(k);
+      });
+      var last = secs.get('Arrange'); if (last) { secs.delete('Arrange'); secs.set('Arrange', last); }
+      secs.forEach(function (kids, name) { var sec = el('div', 'lg-rb-sec'), tools = el('div', 'lg-rb-tools'); kids.forEach(function (k) { tools.append(k); }); sec.append(tools, el('small', null, name)); ctx.append(sec); });
+    }
     function options() {
       var f = ctx.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
       build();
@@ -456,7 +515,8 @@
       ctx.textContent = '';
       var list = chosen(), has = list.length > 0;
       var kind = has ? null : tool;
-      if (readOnly || editing || (!has && !defaults[kind])) { ctx.hidden = true; return; }
+      ctx.hidden = readOnly; colourFor = null;
+      if (readOnly || editing || (!has && !defaults[kind])) { picker2.hidden = true; if (!readOnly) ctx.append(el('span', 'lg-wb-hint', editing ? 'Typing. Click outside or press Escape to finish.' : 'Select something, or pick a drawing tool, to see its settings here.')); return; }
       var types = has ? list.map(function (n) { return n.type === 'rect' || n.type === 'ellipse' || n.type === 'diamond' || n.type === 'triangle' ? 'shape' : n.type; }) : [kind];
       function some() { var a = arguments; return types.some(function (t) { return [].indexOf.call(a, t) >= 0; }); }
       function value(k) { if (!has) return k === 'colour' ? defaults[kind].colour || '' : defaults[kind][k]; return k === 'colour' ? list[0].colour : style(list[0].style)[k]; }
@@ -476,9 +536,10 @@
         ['', '1', '2', '3', '4', '5', '6', '7', '8'].forEach(function (c) {
           var b = button(c ? 'Colour ' + c : 'Default colour', c ? '' : 'A', function () { set('colour', c); }, 'lg-fc-swatch'); b.dataset.c = c; if (c) b.style.background = 'var(--lg-s' + c + ')'; b.setAttribute('aria-pressed', String(value('colour') === c)); sw.append(b);
         });
-        var custom = el('input', 'lg-wb-custom'); custom.type = 'color'; custom.setAttribute('aria-label', 'Custom colour'); custom.value = /^#/.test(value('colour') || '') ? value('colour') : '#257de0';
-        custom.addEventListener('change', function () { set('colour', custom.value); });
-        sw.append(custom); ctx.append(sw);
+        favourites.forEach(function (c) { var f = button('Favourite colour ' + c, '', function () { set('colour', c); }, 'lg-fc-swatch is-fav'); f.style.background = c; f.setAttribute('aria-pressed', String(value('colour') === c)); sw.append(f); });
+        var moreC = button('More colours', 'Colours\u2026', function () { picker2.hidden = !picker2.hidden; if (!picker2.hidden) paintPicker(); });
+        colourFor = { set: function (c) { set('colour', c); }, get: function () { return value('colour') || ''; } };
+        sw.append(moreC); ctx.append(sw);
       }
       if (some('pen')) group('Width', 'sw', [['S', 'thin', 2], ['M', 'medium', 3, 1], ['L', 'thick', 8]]);
       if (some('highlight')) group('Width', 'sw', [['S', 'thin', 10], ['M', 'medium', 16], ['L', 'thick', 26]]);
@@ -530,7 +591,8 @@
         op.addEventListener('change', function () { set('op', op.value / 100); });
         ctx.append(op);
       }
-      ctx.hidden = false; place();
+      ribbon();
+      if (!colourFor) picker2.hidden = true; else if (!picker2.hidden) paintPicker();
     }
 
     /* ----- making and changing objects ----- */
@@ -697,7 +759,7 @@
         return {
           move: function (q, ev) {
             var a = local(ev); if (!moved && Math.hypot(a[0] - at[0], a[1] - at[1]) < 5) return;
-            moved = true; last = q; ctx.hidden = true;
+            moved = true; last = q;
             var i = hit(document.elementFromPoint(ev.clientX, ev.clientY));
             if (over && els.has(over)) els.get(over).g.classList.remove('is-drop');
             over = i && i !== src.id && map.get(i).type !== 'connector' && map.get(i).type !== 'frame' ? i : '';
@@ -814,11 +876,11 @@
           move: function (q, ev) {
             var dx = q[0] - p[0], dy = q[1] - p[1];
             if (!moved && Math.hypot(dx, dy) * view.view.k < 4) return;
-            moved = true; guides.textContent = ''; ctx.hidden = true;
+            moved = true; guides.textContent = '';
             var s = ev.altKey ? { dx: 0, dy: 0, x: null, y: null } : snapEdges({ x: start.x + dx, y: start.y + dy, w: start.w, h: start.h }, move);
             dx += s.dx; dy += s.dy;
             move.forEach(function (i) { shift(map.get(i), dx - applied[0], dy - applied[1]); });
-            applied = [dx, dy]; render(); ctx.hidden = true;
+            applied = [dx, dy]; render();
             if (s.x != null) guide('x', s.x); if (s.y != null) guide('y', s.y);
           },
           end: function () { guides.textContent = ''; if (moved) commit(before, 'Moved'); else { select(ids); } },
@@ -839,17 +901,25 @@
     }
     cv.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.lg-mm-zoom, .lg-wb-ctx, .lg-wb-input')) return;
+      /* Apple Pencil and other styluses: the pen always wins over a hand on the screen */
+      if (e.pointerType === 'pen') {
+        pencil = true; penDown = e.pointerId;
+        if (op && op.touch) { op.cancel(); op = null; }
+        touches.clear(); pinch = null;
+      } else if (e.pointerType === 'touch' && penDown != null) { e.stopImmediatePropagation(); e.preventDefault(); return; }
       if (editing) { var a = layer.querySelector('.lg-wb-input'); if (a) a.blur(); }
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId, [e.clientX, e.clientY]);
         if (touches.size === 2) { if (op) { op.cancel(); op = null; } pinch = gesture(); e.stopImmediatePropagation(); e.preventDefault(); return; }
       }
+      /* once a pencil has been used, a finger moves the board instead of drawing */
+      if (pencil && e.pointerType === 'touch' && (tool === 'pen' || tool === 'highlight')) return;
       if (tool === 'hand' || space || e.button === 1) { if (e.button === 1) e.preventDefault(); return; }
       e.stopImmediatePropagation();
       if (e.button || op) return;
       e.preventDefault(); panel.hidden = true;
       if (!cv.contains(document.activeElement)) cv.focus({ preventScroll: true });
-      op = begin(e); if (op) { op.id = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+      op = begin(e); if (op) { op.id = e.pointerId; op.touch = e.pointerType === 'touch'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
     }, true);
     function gesture() { var a = Array.from(touches.values()); return { x: (a[0][0] + a[1][0]) / 2, y: (a[0][1] + a[1][1]) / 2, d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) }; }
     cv.addEventListener('pointermove', function (e) {
@@ -866,6 +936,7 @@
     }, true);
     function release(e) {
       touches.delete(e.pointerId);
+      if (e.pointerId === penDown) penDown = null;
       if (pinch) { if (!touches.size) pinch = null; return; }
       if (!op || e.pointerId !== op.id) return;
       var o = op; op = null;

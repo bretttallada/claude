@@ -77,4 +77,21 @@ const set=id=>{w.select([id]);const op=h.querySelector('[aria-label="Fill opacit
 const q=id=>h.querySelector('.lg-wb-item[data-id="'+id+'"]'),cs=(e,p)=>getComputedStyle(e)[p];const svg=String(w.svg().text||w.svg());
 const out={rect,note,text,whole:[cs(q('o1'),'opacity'),cs(q('o2'),'opacity')],fill:cs(q('o1').querySelector('.is-shape'),'fillOpacity'),line:cs(q('o1').querySelector('.is-shape'),'strokeOpacity'),bg:cs(q('o2'),'backgroundColor'),ink:cs(q('o1').querySelector('.lg-wb-text'),'opacity'),svg:(svg.match(/fill-opacity="0.2"/g)||[]).length,group:svg.includes('<g opacity')};h.remove();return out});
 const good=r.rect&&r.note&&!r.text&&r.whole.join()==='1,1'&&r.fill==='0.2'&&r.line==='1'&&/0\.2\)$/.test(r.bg)&&r.ink==='1'&&r.svg===2&&!r.group;console.log((good?'PASS':'FAIL')+' fill opacity '+JSON.stringify(r));if(!good)process.exitCode=1}
+{const r=await pg.evaluate(()=>{const h=document.createElement('div');h.style.cssText='width:900px;position:fixed;left:0;top:0;z-index:99';document.body.append(h);const w=LitquidGlass.whiteboard(h,{data:{items:[]}});w.setTool('pen');const cv=h.querySelector('.lg-mm-cv'),b=cv.getBoundingClientRect();
+const ev=(type,id,kind,x,y)=>cv.dispatchEvent(new PointerEvent('pointer'+type,{bubbles:true,cancelable:true,pointerId:id,pointerType:kind,button:type==='move'?-1:0,buttons:type==='up'?0:1,clientX:b.left+x,clientY:b.top+y,pressure:.5}));
+const n=()=>w.data().items.length;
+/* palm first, then the pencil, then a second palm contact */
+ev('down',1,'touch',600,300);ev('move',1,'touch',604,303);ev('down',2,'pen',200,150);ev('down',3,'touch',620,320);ev('move',2,'pen',260,190);ev('move',1,'touch',610,306);ev('move',2,'pen',320,200);ev('up',2,'pen',320,200);ev('up',1,'touch',610,306);ev('up',3,'touch',620,320);const stroke=n(),wd=w.data().items[0]&&w.data().items[0].w;
+/* a finger afterwards moves the board and draws nothing */
+ev('down',4,'touch',400,200);ev('move',4,'touch',460,240);ev('up',4,'touch',460,240);const after=n();h.remove();return {stroke,wd,after}});
+const good=r.stroke===1&&r.wd>100&&r.after===1;console.log((good?'PASS':'FAIL')+' pencil and palm '+JSON.stringify(r));if(!good)process.exitCode=1}
+{await pg.evaluate(()=>{localStorage.clear();document.body.innerHTML='';const h=document.createElement('div');h.id='cb';h.style.cssText='width:1000px';document.body.append(h);window.W=LitquidGlass.whiteboard(h,{data:{items:[{id:'o1',type:'rect',x:0,y:0,w:100,h:80,order:1}]}});scrollTo(0,0)});await pg.waitForTimeout(400);
+const q=()=>pg.evaluate(()=>{const h=document.getElementById('cb'),c=h.querySelector('.lg-wb-ctx'),v=h.querySelector('.lg-mm-cv').getBoundingClientRect();return {bar:Math.round(c.getBoundingClientRect().height),above:c.getBoundingClientRect().bottom<=v.top+1,cvTop:Math.round(v.top)}});
+const before=await q();await pg.evaluate(()=>W.select(['o1']));const after=await q();
+await pg.click('#cb [aria-label="More colours"]');await pg.click('#cb .lg-wb-picker [aria-label="Wheel view"]');const wb=await pg.locator('#cb .lg-wb-wheel').boundingBox();await pg.mouse.click(wb.x+wb.width*0.9,wb.y+wb.height/2);
+const col=()=>pg.evaluate(()=>W.data().items[0].colour);const wheel=await col();await pg.click('#cb .lg-wb-picker [aria-label="Add to favourites"]');
+const fav=await pg.locator('#cb .lg-wb-ctx .is-fav').count(),stored=await pg.evaluate(()=>localStorage.getItem('lg-wb-favourites'));
+await pg.click('#cb .lg-wb-picker [aria-label="Swatches view"]');await pg.locator('#cb .lg-wb-grid .lg-fc-swatch').nth(3).click();const sw=await col();await pg.click('#cb .lg-wb-ctx .is-fav');const back=await col();
+await pg.screenshot({path:'u1.png'});await pg.evaluate(()=>{const h=document.getElementById('cb');h.remove()});
+const good=before.bar===122&&after.bar===122&&before.cvTop===after.cvTop&&after.above&&/^#[0-9a-f]{6}$/.test(wheel)&&fav===1&&stored.includes(wheel)&&sw!==wheel&&back===wheel;console.log((good?'PASS':'FAIL')+' command bar and picker '+JSON.stringify({before,after,wheel,fav,sw,back}));if(!good)process.exitCode=1}
 console.log('fails',fails);await b.close();process.exit(0)}

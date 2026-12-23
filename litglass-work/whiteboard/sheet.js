@@ -13,6 +13,26 @@
   function newId(p) { return p + Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 5); }
 
   /* Data from a file or a service is data only: names and types are checked, values become text. */
+  /* how a cell looks, kept beside the data as fmt['rowId|columnKey'] */
+  var COLOUR = /^#[0-9a-f]{6}$/i, NUMS = [['', 'General'], ['fixed', '0.00'], ['comma', '1,000'], ['money', '$ Money'], ['percent', '% Percent']];
+  function cleanFmt(f) {
+    if (!f) return null;
+    var o = {};
+    ['b', 'i', 'u', 'wrap'].forEach(function (k) { if (f[k]) o[k] = 1; });
+    ['fill', 'ink'].forEach(function (k) { if (COLOUR.test(f[k])) o[k] = f[k]; });
+    if (/^(left|center|right)$/.test(f.align)) o.align = f.align;
+    if (/^(fixed|comma|money|percent)$/.test(f.num)) o.num = f.num;
+    if (/^(all|bottom)$/.test(f.border)) o.border = f.border;
+    return Object.keys(o).length ? o : null;
+  }
+  function pretty(v, num) {
+    var n = Number(v);
+    if (!num || v === '' || !isFinite(n)) return v;
+    if (num === 'fixed') return n.toFixed(2);
+    if (num === 'percent') return Math.round(n * 10000) / 100 + '%';
+    var t = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: num === 'money' ? 2 : 0, maximumFractionDigits: 2 });
+    return (n < 0 ? '-' : '') + (num === 'money' ? '$' : '') + t;
+  }
   function clean(t) {
     t = t || {};
     var keys = new Set();
@@ -23,6 +43,7 @@
       if (o.type === 'choice') o.choices = (Array.isArray(c.choices) ? c.choices : []).slice(0, 50).map(function (v) { return str(v, 100); });
       if (TOTALS.some(function (x) { return x[0] && x[0] === c.total; })) o.total = c.total;
       if (c.readOnly) o.readOnly = true;
+      if (Number(c.w) > 0) o.w = Math.max(40, Math.min(600, Math.round(Number(c.w))));
       return o;
     });
     var ids = new Set();
@@ -34,6 +55,9 @@
       return o;
     });
     var out = { id: str(t.id, 100) || newId('t'), name: str(t.name, 100) || 'Table', columns: cols, rows: rows };
+    var fmt = {}, n = 0;
+    for (var at in (t.fmt || {})) { var f = cleanFmt(t.fmt[at]); if (f && at !== '__proto__' && n++ < 5000) fmt[at] = f; }
+    if (n) out.fmt = fmt;
     if (t.source && t.source.kind) out.source = { kind: str(t.source.kind, 40), name: str(t.source.name, 200) };
     return out;
   }
@@ -365,8 +389,56 @@
     var bDel = button('Delete the selected row', 'Delete row', function () { if (!table.rows[cur[0]]) return; change(function () { table.rows.splice(cur[0], 1); }); focusCell(Math.min(cur[0], table.rows.length - 1), cur[1]); });
     var bUndo = button('Undo', '\u21B6', back), bImport = button('Import CSV or Excel', 'Import', function () { file.value = ''; file.click(); });
     var bExport = button('Export CSV', 'CSV', exportCSV), bLoad = button('Reload from the source', 'Refresh', load);
-    tools.append(bRow, bCol, bDel, bUndo, bImport, bExport, bLoad); bar.append(name, tools);
-    rootEl.append(bar, scroll, side, status, file); host.textContent = ''; host.append(rootEl);
+    var anchor = null, order = null, query = '', known = null;
+    var ribbonEl = el('div', 'lg-sheet-ribbon'); ribbonEl.setAttribute('role', 'toolbar'); ribbonEl.setAttribute('aria-label', 'Table tools');
+    function section(label, rows) { var sec = el('div', 'lg-rb-sec'), t = el('div', 'lg-sheet-rows'); rows.forEach(function (list) { var line = el('div', 'lg-sheet-line'); list.forEach(function (x) { line.append(x); }); t.append(line); }); sec.append(t, el('small', null, label)); return sec; }
+    /* the selected block, as row ids and column keys in the order shown */
+    function range() {
+      var ids = view(), a = anchor || cur, i = ids.indexOf(a[0]), j = ids.indexOf(cur[0]); if (i < 0) i = j;
+      var rows = ids.slice(Math.min(i, j), Math.max(i, j) + 1), cs = [];
+      for (var c = Math.min(a[1], cur[1]); c <= Math.max(a[1], cur[1]); c++) cs.push(c);
+      return { rows: rows, cols: cs };
+    }
+    function format(k, v) {
+      var sel = range();
+      var first = fmtAt(cur[0], cur[1]), off = (v === 1 && first[k]) || v === '';
+      change(function () {
+        var all = table.fmt || (table.fmt = {});
+        sel.rows.forEach(function (r) { sel.cols.forEach(function (c) { if (!table.rows[r] || !table.columns[c]) return; var at = table.rows[r].id + '|' + table.columns[c].key, f = all[at] || {}; if (k === null) delete all[at]; else { if (off) delete f[k]; else f[k] = v; all[at] = f; } }); });
+      });
+    }
+    function fmtAt(r, c) { var row = table.rows[r], col = table.columns[c]; return (row && col && table.fmt && table.fmt[row.id + '|' + col.key]) || {}; }
+    function fb(label, text, k, v, cls) { var b = button(label, text, function () { format(k, v); }); if (cls) b.classList.add(cls); b.dataset.k = k || ''; b.dataset.v = v; return b; }
+    function colourInput(label, k, start) { var l = el('label', 'lg-sheet-ink'), i = el('input'); i.type = 'color'; i.value = start; i.setAttribute('aria-label', label); i.title = label; i.addEventListener('change', function () { format(k, i.value); }); l.append(el('span', null, label.split(' ')[0]), i); return l; }
+    var numSel = el('select', 'lg-mm-btn'); numSel.setAttribute('aria-label', 'Number format'); NUMS.forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; numSel.append(o); }); numSel.addEventListener('change', function () { format('num', numSel.value); });
+    var find = el('input', 'lg-wb-name'); find.type = 'search'; find.placeholder = 'Search'; find.setAttribute('aria-label', 'Search the table'); find.addEventListener('input', function () { query = find.value.trim().toLowerCase(); render(); });
+    function sortBy(dir) {
+      if (!dir) { order = null; known = null; render(); return; }
+      var cells = shown(table), c = cur[1];
+      var idx = table.rows.map(function (r, i) { return i; }).sort(function (a, b) { var x = cells[a][c], y = cells[b][c]; return (x === '') - (y === '') || dir * x.localeCompare(y, undefined, { numeric: true }); });
+      order = idx.map(function (i) { return table.rows[i].id; }); known = new Set(order); render();
+    }
+    /* row numbers in the order shown: sorting and search change the view, never the saved rows */
+    function view() {
+      var at = new Map(table.rows.map(function (r, i) { return [r.id, i]; })), out;
+      if (order) out = order.filter(function (id) { return at.has(id); }).concat(table.rows.filter(function (r) { return !known.has(r.id); }).map(function (r) { return r.id; })).map(function (id) { return at.get(id); });
+      else out = table.rows.map(function (r, i) { return i; });
+      if (query) { var cells = shown(table); out = out.filter(function (i) { return cells[i].join(' ').toLowerCase().indexOf(query) >= 0; }); }
+      return out;
+    }
+    var sections = [
+      section('Edit', [[bUndo, bLoad], [bImport, bExport]]),
+      section('Font', [[fb('Bold', 'B', 'b', 1, 'is-b'), fb('Italic', 'I', 'i', 1, 'is-i'), fb('Underline', 'U', 'u', 1, 'is-u'), button('Clear formatting', 'Clear', function () { format(null); })], [colourInput('Fill colour', 'fill', '#fff2a8'), colourInput('Text colour', 'ink', '#1d4ed8'), fb('No fill', 'No fill', 'fill', '')]]),
+      section('Alignment', [[fb('Align left', 'Left', 'align', 'left'), fb('Align centre', 'Mid', 'align', 'center'), fb('Align right', 'Right', 'align', 'right')], [fb('Wrap text', 'Wrap', 'wrap', 1)]]),
+      section('Number', [[numSel]]),
+      section('Borders', [[fb('All borders', 'All', 'border', 'all'), fb('Bottom border', 'Bottom', 'border', 'bottom')], [fb('No border', 'None', 'border', '')]]),
+      section('Cells', [[bRow, bCol], [bDel]]),
+      section('Sort and find', [[button('Sort smallest first', 'A\u2192Z', function () { sortBy(1); }), button('Sort largest first', 'Z\u2192A', function () { sortBy(-1); }), button('Original order', 'Unsort', function () { sortBy(0); })], [find]])
+    ];
+    sections.forEach(function (x) { ribbonEl.append(x); });
+    bar.append(name);
+
+    rootEl.append(bar, ribbonEl, scroll, side, status, file); host.textContent = ''; host.append(rootEl);
 
     function say(t) { status.textContent = t || ''; }
     function publish() { mine = true; LG.tables.put(table); mine = false; if (opts.onChange) opts.onChange(copy(table)); }
@@ -406,13 +478,37 @@
         b.append(el('small', null, colName(i)), el('span', null, c.name)); b.disabled = readOnly; th.append(b); head.append(th);
       });
       var h = el('thead'); h.append(head);
+      table.columns.forEach(function (c, i) {
+        var th = head.children[i + 1], grip = el('span', 'lg-sheet-grip');
+        if (c.w) th.style.width = th.style.minWidth = th.style.maxWidth = c.w + 'px';
+        if (readOnly) return;
+        grip.tabIndex = 0; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', 'Width of ' + c.name); grip.title = 'Drag to resize. Double-click to reset.';
+        function keep(w) { change(function () { if (w) table.columns[i].w = w; else delete table.columns[i].w; }); }
+        grip.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var x = e.clientX, from = th.getBoundingClientRect().width, w = from;
+          function mv(ev) { w = Math.max(40, Math.min(600, Math.round(from + ev.clientX - x))); Array.from(t.rows).forEach(function (tr) { var cellEl = tr.children[i + 1]; if (cellEl) cellEl.style.width = cellEl.style.minWidth = cellEl.style.maxWidth = w + 'px'; }); }
+          function up() { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (w !== from) keep(w); }
+          window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+        });
+        grip.addEventListener('dblclick', function () { keep(0); });
+        grip.addEventListener('keydown', function (e) { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); keep(Math.round(th.getBoundingClientRect().width) + (e.key === 'ArrowRight' ? 16 : -16)); var again = scroll.querySelector('[aria-label="' + CSS.escape('Width of ' + c.name) + '"]'); if (again) again.focus(); });
+        th.append(grip);
+      });
       cur[0] = Math.max(0, Math.min(table.rows.length - 1, cur[0])); cur[1] = Math.max(0, Math.min(table.columns.length - 1, cur[1]));
-      cells.forEach(function (row, r) {
-        var tr = el('tr'); tr.append(el('th', 'lg-sheet-n', r + 1));
+      view().forEach(function (r) {
+        var row = cells[r], tr = el('tr'); tr.append(el('th', 'lg-sheet-n', r + 1));
         row.forEach(function (v, c) {
           var td = el('td', 'is-' + table.columns[c].type, v); td.dataset.r = r; td.dataset.c = c; td.tabIndex = r === cur[0] && c === cur[1] ? 0 : -1;
           if (table.columns[c].type === 'check') td.setAttribute('aria-label', v ? 'Checked' : 'Not checked');
           if (table.rows[r][table.columns[c].key].charAt(0) === '=') td.classList.add('is-formula');
+          var f = fmtAt(r, c), st = td.style, w = table.columns[c].w;
+          if (w) st.width = st.minWidth = st.maxWidth = w + 'px';
+          if (f.num) td.textContent = pretty(v, f.num);
+          if (f.b) st.fontWeight = 700; if (f.i) st.fontStyle = 'italic'; if (f.u) st.textDecoration = 'underline'; if (f.align) st.textAlign = f.align; if (f.wrap) st.whiteSpace = 'normal';
+          if (f.fill) { st.background = f.fill; var n = parseInt(f.fill.slice(1), 16); st.color = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#111114' : '#ffffff'; }
+          if (f.ink) st.color = f.ink;
+          if (f.border) td.classList.add('has-' + f.border);
           tr.append(td);
         });
         body.append(tr);
@@ -425,9 +521,19 @@
       if (had) focusCell(cur[0], cur[1]);
       if (document.activeElement !== name) name.value = table.name;
       name.readOnly = readOnly; bUndo.disabled = !undo.length;
+      sections.forEach(function (x, i) { x.hidden = readOnly && i > 0 && i < sections.length - 1; });
+      mark();
       bRow.hidden = bDel.hidden = bUndo.hidden = readOnly;
       bCol.hidden = bImport.hidden = readOnly || !!source;
       bLoad.hidden = !source;
+    }
+    /* shows the selected block and which formats it has */
+    function mark() {
+      var sel = range(), one = sel.rows.length === 1 && sel.cols.length === 1, f = fmtAt(cur[0], cur[1]);
+      scroll.querySelectorAll('td.is-sel').forEach(function (td) { td.classList.remove('is-sel'); });
+      if (!one) sel.rows.forEach(function (r) { sel.cols.forEach(function (c) { var td = cell(r, c); if (td) td.classList.add('is-sel'); }); });
+      ribbonEl.querySelectorAll('button[data-k]').forEach(function (b) { if (b.dataset.k && b.dataset.v) b.setAttribute('aria-pressed', String(String(f[b.dataset.k] || '') === b.dataset.v)); });
+      numSel.value = f.num || '';
     }
     function cell(r, c) { return scroll.querySelector('td[data-r="' + r + '"][data-c="' + c + '"]'); }
     function focusCell(r, c) {
@@ -470,7 +576,8 @@
     scroll.addEventListener('click', function (e) {
       var td = e.target.closest('td[data-r]'); if (!td || editing) return;
       var r = Number(td.dataset.r), c = Number(td.dataset.c), again = was === td;
-      focusCell(r, c); if (again || table.columns[c].type === 'check') edit(r, c);
+      if (e.shiftKey) { if (!anchor) anchor = cur.slice(); focusCell(r, c); mark(); return; }
+      anchor = null; focusCell(r, c); mark(); if (again || table.columns[c].type === 'check') edit(r, c);
     });
     scroll.addEventListener('focusin', function (e) { var td = e.target.closest('td[data-r]'); if (td) cur = [Number(td.dataset.r), Number(td.dataset.c)]; });
     scroll.addEventListener('dblclick', function (e) { var td = e.target.closest('td[data-r]'); if (td) edit(Number(td.dataset.r), Number(td.dataset.c)); });
@@ -479,10 +586,14 @@
       var r = Number(td.dataset.r), c = Number(td.dataset.c), k = e.key, used = true, mod = e.ctrlKey || e.metaKey;
       if (mod && k.toLowerCase() === 'z') back();
       else if (mod) return;
-      else if (k === 'ArrowUp') focusCell(r - 1, c); else if (k === 'ArrowDown') focusCell(r + 1, c);
-      else if (k === 'ArrowLeft') focusCell(r, c - 1); else if (k === 'ArrowRight') focusCell(r, c + 1);
+      else if (/^Arrow/.test(k)) {
+        var ids = view(), i = ids.indexOf(r);
+        if (!e.shiftKey) anchor = null; else if (!anchor) anchor = [r, c];
+        if (k === 'ArrowUp' && i > 0) focusCell(ids[i - 1], c); else if (k === 'ArrowDown' && i < ids.length - 1) focusCell(ids[i + 1], c); else if (k === 'ArrowLeft') focusCell(r, c - 1); else if (k === 'ArrowRight') focusCell(r, c + 1);
+        mark();
+      }
       else if (k === 'Enter' || k === 'F2') edit(r, c);
-      else if (k === 'Delete' || k === 'Backspace') set(r, c, '');
+      else if (k === 'Delete' || k === 'Backspace') { var sel = range(); change(function () { sel.rows.forEach(function (ri) { sel.cols.forEach(function (ci) { var col = table.columns[ci]; if (col && !col.readOnly && table.rows[ri]) table.rows[ri][col.key] = ''; }); }); }); }
       else if (k === ' ' && table.columns[c].type === 'check') edit(r, c);
       else if (k.length === 1) edit(r, c, k);
       else used = false;
@@ -542,7 +653,8 @@
     function load() {
       say('Loading\u2026');
       return source.load().then(function (d) {
-        setTable({ id: table.id, name: table.name, columns: d.columns, rows: d.rows, source: { kind: source.kind, name: source.name } });
+        d.columns.forEach(function (c) { var old = table.columns.filter(function (x) { return x.key === c.key; })[0]; if (old) { if (old.w) c.w = old.w; if (old.total) c.total = old.total; } });
+        setTable({ id: table.id, name: table.name, fmt: table.fmt, columns: d.columns, rows: d.rows, source: { kind: source.kind, name: source.name } });
         say(source.more ? 'Showing the first ' + d.rows.length + ' rows of ' + source.name + '. The rest are not loaded.' : 'Loaded from ' + source.name);
       }, function (e) { say('Could not load: ' + e.message); });
     }
@@ -550,6 +662,9 @@
     setTable(start);
     var ready = source ? load() : Promise.resolve();
 
-    return (host.__lgSheet = { el: rootEl, ready: ready, table: function () { return copy(table); }, setTable: setTable, importFile: importFile, csv: csvText, saved: function () { return queue; }, focus: function () { focusCell(cur[0], cur[1]); } });
+    /* by row id and column key, for views such as the list widget */
+    function setValue(id, key, v) { change(function () { table.rows.forEach(function (r) { if (r.id === id && key !== 'id' && Object.prototype.hasOwnProperty.call(r, key)) r[key] = v; }); }); }
+    function addValues(values) { change(function () { if (table.rows.length >= MAXR) return; var row = { id: newId('r') }; table.columns.forEach(function (c) { row[c.key] = values[c.key] == null ? '' : String(values[c.key]); }); table.rows.push(row); }); }
+    return (host.__lgSheet = { set: setValue, add: addValues, apply: function (fn) { change(function () { fn(table); }); }, el: rootEl, ready: ready, table: function () { return copy(table); }, setTable: setTable, importFile: importFile, csv: csvText, saved: function () { return queue; }, focus: function () { focusCell(cur[0], cur[1]); } });
   };
 })();

@@ -1,0 +1,7 @@
+<div id="a" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding:16px"></div>
+<script>
+(function(){var d=function(n){var x=new Date(Date.now()+n*864e5);return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)};
+var t={id:'demo-todo',name:'To do',columns:[{key:'title',name:'Title'},{key:'done',name:'Done',type:'check'},{key:'due',name:'Due',type:'date'},{key:'list',name:'List'},{key:'priority',name:'Priority',type:'choice',choices:['High','Medium','Low']}],
+rows:[['Order fixtures','false',d(-1),'Site','High'],['Confirm ceiling heights','false',d(0),'Site','Medium'],['Send revised drawings','false',d(3),'Office',''],['Book commissioning','false',d(12),'Site','Low'],['Issue invoice','true',d(-4),'Office','']].map(function(r,i){return{id:'r'+i,title:r[0],done:r[1],due:r[2],list:r[3],priority:r[4]}})};
+['s','m','l'].forEach(function(z,i){var h=document.createElement('div');document.getElementById('a').append(h);window.LitquidGlass.listWidget(h,{size:z,table:i?undefined:t,tableId:'demo-todo',label:['Today','Site','Everything'][i],filter:i===0?[{column:'due',op:'before',value:d(1)}]:i===1?[{column:'list',value:'Site'}]:[]})})})();
+</script>
