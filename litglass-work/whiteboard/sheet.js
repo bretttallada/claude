@@ -496,7 +496,9 @@
       table.columns.forEach(function (c, i) {
         var th = el('th'); th.scope = 'col';
         var b = button('Column ' + colName(i) + ': ' + c.name, null, function () { columnPanel(i); }); b.className = 'lg-sheet-head';
-        b.append(el('small', null, colName(i)), el('span', null, c.name)); b.disabled = readOnly; th.append(b); head.append(th);
+        var kind = el('i', 'lg-sheet-kind', { number: '#', date: '\u25A6', check: '\u2611', choice: '\u25BE' }[c.type] || 'Aa'); kind.setAttribute('aria-hidden', 'true');
+        b.append(kind, el('span', null, c.name), el('small', null, colName(i))); b.disabled = readOnly; th.append(b); head.append(th);
+        if (!readOnly) b.addEventListener('pointerdown', function (e) { dragMove(e, 'col', i); });
       });
       var h = el('thead'); h.append(head);
       table.columns.forEach(function (c, i) {
@@ -517,8 +519,16 @@
         th.append(grip);
       });
       cur[0] = Math.max(0, Math.min(table.rows.length - 1, cur[0])); cur[1] = Math.max(0, Math.min(table.columns.length - 1, cur[1]));
+      var plus = !readOnly && !source && table.columns.length < MAXC;
+      if (plus) { var thp = el('th', 'lg-sheet-plus'), bp = button('New column', '+', function () { bCol.click(); }); bp.className = 'lg-sheet-add'; thp.append(bp); head.append(thp); }
       view().forEach(function (r) {
-        var row = cells[r], tr = el('tr'); tr.append(el('th', 'lg-sheet-n', r + 1));
+        var row = cells[r], tr = el('tr'), gut = el('th', 'lg-sheet-n'); tr.append(gut); gut.append(el('span', null, r + 1));
+        if (!readOnly && !order && !query) {
+          var h2 = el('button', 'lg-sheet-handle', '\u22EE\u22EE'); h2.type = 'button'; h2.setAttribute('aria-label', 'Move row ' + (r + 1)); h2.title = 'Drag to move. Alt and arrow keys also move it.';
+          h2.addEventListener('pointerdown', function (e) { dragMove(e, 'row', r); });
+          h2.addEventListener('keydown', function (e) { if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; e.preventDefault(); var to = r + (e.key === 'ArrowUp' ? -1 : 1); if (to < 0 || to >= table.rows.length) return; reorder('row', r, to); var again = scroll.querySelector('[aria-label="Move row ' + (to + 1) + '"]'); if (again) again.focus(); });
+          gut.append(h2);
+        }
         row.forEach(function (v, c) {
           var td = el('td', 'is-' + table.columns[c].type, v); td.dataset.r = r; td.dataset.c = c; td.tabIndex = r === cur[0] && c === cur[1] ? 0 : -1;
           if (table.columns[c].type === 'check') td.setAttribute('aria-label', v ? 'Checked' : 'Not checked');
@@ -532,12 +542,14 @@
           if (f.border) td.classList.add('has-' + f.border);
           tr.append(td);
         });
+        if (plus) tr.append(el('td', 'lg-sheet-plus'));
         body.append(tr);
       });
       t.append(h, body);
       if (tot.some(Boolean)) { var f = el('tfoot'), fr = el('tr'); fr.append(el('th', 'lg-sheet-n', '\u03A3')); tot.forEach(function (v) { fr.append(el('td', null, v)); }); f.append(fr); t.append(f); }
       var had = scroll.contains(document.activeElement);
       scroll.textContent = ''; scroll.append(t);
+      if (!readOnly && table.columns.length && table.rows.length < MAXR) { var nr = button('New row', '+ New row', function () { bRow.click(); }); nr.className = 'lg-sheet-newrow'; scroll.append(nr); }
       if (!table.columns.length) scroll.append(el('p', null, 'Add a column, or import a CSV or Excel file.'));
       if (had) focusCell(cur[0], cur[1]);
       if (document.activeElement !== name) name.value = table.name;
@@ -547,6 +559,51 @@
       bRow.hidden = bDel.hidden = bUndo.hidden = readOnly;
       bCol.hidden = bImport.hidden = readOnly || !!source;
       bLoad.hidden = !source;
+    }
+    /* moving a row or column keeps formulas pointing at the same cells */
+    function reorder(kind, from, to) {
+      if (from === to) return;
+      change(function () {
+        var list = kind === 'row' ? table.rows : table.columns, idx = list.map(function (x, i) { return i; }); idx.splice(to, 0, idx.splice(from, 1)[0]);
+        var now = []; idx.forEach(function (was, is) { now[was] = is; });
+        var at = function (i) { return now[i] === undefined ? i : now[i]; }, colOf = function (t) { return t.toUpperCase().split('').reduce(function (n, ch) { return n * 26 + ch.charCodeAt(0) - 64; }, 0) - 1; };
+        var moveRef = function (c, r) { return [kind === 'col' ? at(c) : c, kind === 'row' ? at(r) : r]; }, write = function (p) { return colName(p[0]) + (p[1] + 1); };
+        table.rows.forEach(function (row) {
+          table.columns.forEach(function (col) {
+            var v = row[col.key]; if (String(v).charAt(0) !== '=') return;
+            row[col.key] = v.replace(/"[^"]*"|\b([A-Za-z]{1,2})(\d+)(?::([A-Za-z]{1,2})(\d+))?(?![\w(])/g, function (m, c1, r1, c2, r2) {
+              if (!c1) return m;
+              var a = [colOf(c1), r1 - 1]; if (!c2) return write(moveRef(a[0], a[1]));
+              /* a block keeps everything that was in it */
+              var b = [colOf(c2), r2 - 1], cs = [], rs = [], i;
+              for (i = Math.min(a[0], b[0]); i <= Math.max(a[0], b[0]); i++) cs.push(kind === 'col' ? at(i) : i);
+              for (i = Math.min(a[1], b[1]); i <= Math.max(a[1], b[1]) && i < 10000; i++) rs.push(kind === 'row' ? at(i) : i);
+              return write([Math.min.apply(null, cs), Math.min.apply(null, rs)]) + ':' + write([Math.max.apply(null, cs), Math.max.apply(null, rs)]);
+            });
+          });
+        });
+        list.splice(to, 0, list.splice(from, 1)[0]);
+      });
+    }
+    function dragMove(e, kind, from) {
+      if (e.button) return;
+      var x = e.clientX, y = e.clientY, to = from, moved = false, marked = null;
+      function mv(ev) {
+        if (!moved && Math.hypot(ev.clientX - x, ev.clientY - y) < 6) return;
+        moved = true;
+        var els = Array.from(scroll.querySelectorAll(kind === 'row' ? 'tbody tr' : 'thead th:not(.lg-sheet-n):not(.lg-sheet-plus)')), hit = null;
+        els.forEach(function (n, i) { var r = n.getBoundingClientRect(); if (kind === 'row' ? ev.clientY >= r.top && ev.clientY < r.bottom : ev.clientX >= r.left && ev.clientX < r.right) { hit = n; to = i; } });
+        if (marked) marked.classList.remove('is-drop'); marked = hit; if (hit) hit.classList.add('is-drop');
+      }
+      function up() {
+        window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        if (marked) marked.classList.remove('is-drop');
+        if (!moved) return;
+        /* the drag is not also a click on the column */
+        var stop = function (c) { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', stop, true); setTimeout(function () { window.removeEventListener('click', stop, true); }, 0);
+        reorder(kind, from, to);
+      }
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     }
     /* shows the selected block and which formats it has */
     function mark() {

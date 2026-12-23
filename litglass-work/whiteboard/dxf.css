@@ -14,3 +14,8 @@
 .lg-dxf[data-tool="measure"] canvas { cursor: crosshair; }
 .lg-dxf :is(.lg-dxf-layers, .lg-dxf-view, .lg-dxf-layers i) { corner-shape: squircle !important; }
 @media (max-width: 640px) { .lg-dxf-layers { width: 120px; } }
+.lg-dxf-ph { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.lg-dxf-shut, .lg-dxf-tab { border: 0; border-radius: 9px; corner-shape: squircle !important; background: color-mix(in srgb, var(--foreground, #0b0b0c) 7%, transparent); color: inherit; font: 600 14px var(--font-sans, system-ui); cursor: pointer; }
+.lg-dxf-shut { width: 26px; height: 26px; }
+.lg-dxf-tab { flex: none; width: 30px; padding: 10px 0; font-size: 12px; writing-mode: vertical-rl; }
+.lg-dxf-tab[hidden] { display: none; }

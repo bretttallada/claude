@@ -173,9 +173,12 @@
     file.type = 'file'; file.accept = '.dxf'; file.hidden = true; status.setAttribute('role', 'status'); panel.setAttribute('aria-label', 'Layers'); wrap.tabIndex = 0; wrap.setAttribute('aria-label', 'Drawing. Arrows pan, plus and minus zoom, F fits.');
     if (opts.height) body.style.height = opts.height + 'px';
     wrap.append(cv); body.append(panel, wrap); box.append(cmd.el, body, status, file); host.textContent = ''; host.append(box); panel.hidden = look.layers === false;
+    var tab = el('button', 'lg-dxf-tab', '\u203A Layers'); tab.type = 'button'; tab.setAttribute('aria-label', 'Show the layer pane'); tab.hidden = !panel.hidden; body.insertBefore(tab, wrap);
+    function setPanel(open) { panel.hidden = !open; tab.hidden = open; bLayers.setAttribute('aria-pressed', String(open)); resize(); }
+    tab.addEventListener('click', function () { setPanel(true); });
     function say(t) { status.textContent = t || ''; }
     var bPan = cmd.button('Pan', 'select', function () { setTool('pan'); }), bMeasure = cmd.button('Measure', null, function () { setTool('measure'); }, 'Measure');
-    var bLayers = cmd.button('Layers', 'pages', function () { panel.hidden = !panel.hidden; bLayers.setAttribute('aria-pressed', String(!panel.hidden)); resize(); }, 'Layers'), bDark = cmd.button('Dark background', null, function () { dark = !dark; bDark.setAttribute('aria-pressed', String(dark)); layers(); paint(); }, 'Dark');
+    var bLayers = cmd.button('Layers', 'pages', function () { setPanel(panel.hidden); }, 'Layers'), bDark = cmd.button('Dark background', null, function () { dark = !dark; bDark.setAttribute('aria-pressed', String(dark)); layers(); paint(); }, 'Dark');
     cmd.group([cmd.button('Open a DXF', 'open', function () { file.value = ''; file.click(); }, 'Open'), cmd.button('Download a picture', 'download', save)]);
     cmd.group([bPan, bMeasure]); cmd.group([bLayers, bDark]);
     cmd.group([cmd.button('Zoom out', 'minus', function () { zoom(1 / 1.3); }), cmd.button('Zoom in', 'plus', function () { zoom(1.3); }), cmd.button('Fit drawing', 'fit', fit)]).classList.add('is-end');
@@ -211,6 +214,7 @@
     function layers() {
       panel.textContent = ''; if (!draw0) return;
       var names = Array.from(new Set(Object.keys(draw0.layers).concat(draw0.items.map(function (i) { return i.layer; })))).sort();
+      var top = el('div', 'lg-dxf-ph'), shut = el('button', 'lg-dxf-shut', '\u2039'); shut.type = 'button'; shut.setAttribute('aria-label', 'Collapse the layer pane'); shut.title = 'Collapse'; shut.addEventListener('click', function () { setPanel(false); }); top.append(el('b', null, 'Layers'), shut); panel.append(top);
       var head = el('div', 'lg-dxf-all');
       [['Show all', function () { hidden.clear(); }], ['Hide all', function () { hidden = new Set(names); }]].forEach(function (a) { var b = el('button', 'lg-mm-btn', a[0]); b.type = 'button'; b.addEventListener('click', function () { a[1](); layers(); paint(); }); head.append(b); });
       panel.append(head);

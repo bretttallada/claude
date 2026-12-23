@@ -32,3 +32,22 @@
 .lg-album-dot { width: 20px; height: 20px; flex: none; }
 .lg-album-empty { text-align: center; font-size: 13px; }
 .lg-album :is(.lg-album-stage, .lg-album-card, .lg-album-frame, .lg-album-nav, .lg-album-thumb, .lg-album-thumb img) { corner-shape: squircle !important; }
+/* handles on the chosen sticker */
+.lg-album-box { fill: none; stroke: #2563eb; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.lg-album-grip { fill: #fff; stroke: #2563eb; stroke-width: 2; vector-effect: non-scaling-stroke; touch-action: none; cursor: nwse-resize; }
+.lg-album-grip.is-turn { cursor: grab; }
+.lg-album .lg-album-st.is-sel path:first-child { stroke: #fff; }
+/* view only: just the photos */
+.lg-album > .lg-cmd[hidden], .lg-album-over[hidden] { display: none; }
+.lg-album-over { display: flex; justify-content: flex-end; gap: 6px; }
+.lg-album-vb { min-width: 34px; height: 32px; padding: 0 12px; border: 0; border-radius: 10px; corner-shape: squircle !important; background: rgba(255,255,255,.12); color: inherit; font: 500 13px var(--font-sans, system-ui); cursor: pointer; }
+.lg-album.is-viewing { padding: 10px; border-radius: 22px; corner-shape: squircle; background: #101114; color: #f4f4f5; }
+.lg-album.is-viewing .lg-album-stage { order: 1; border: 0; background: transparent; }
+.lg-album.is-viewing .lg-album-over { order: 0; }
+.lg-album.is-viewing .lg-album-tray { order: 2; justify-content: safe center; }
+.lg-album.is-viewing .lg-mm-status { order: 3; text-align: center; color: #c8c8ce; }
+.lg-album.is-viewing .lg-album-thumb, .lg-album.is-viewing .lg-album-nav { background: rgba(255,255,255,.1); color: inherit; border-color: transparent; }
+.lg-album.is-viewing .lg-album-thumb.is-current { border-color: #fff; }
+.lg-album.is-viewing .lg-album-card { background: rgba(255,255,255,.08); color: inherit; }
+.lg-album.is-viewing:fullscreen { display: flex; flex-direction: column; border-radius: 0; }
+.lg-album.is-viewing:fullscreen .lg-album-stage { flex: 1; height: auto; }

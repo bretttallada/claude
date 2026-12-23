@@ -22,11 +22,19 @@
   LG.photoAlbum = function (host, opts) {
     if (host.__lgAlbum) return host.__lgAlbum;
     opts = opts || {};
-    var photos = [], at = 0, view = opts.view || 'grid', tool = 'move', sel = -1, undo = [], readOnly = !!opts.readOnly, ink = '#e5413a', width = 0.008, uid = 0;
+    var photos = [], at = 0, view = opts.view || 'grid', tool = 'move', sel = -1, undo = [], readOnly = !!opts.readOnly, ink = '#e5413a', width = 0.008, uid = 0, viewing = opts.mode === 'view' || !!opts.readOnly, playing = 0;
     var cmd = LG.commandBar('Photo album tools'), box = el('section', 'lg-album'), tray = el('div', 'lg-album-tray'), stage = el('div', 'lg-album-stage'), status = el('div', 'lg-mm-status'), file = el('input');
     file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true; status.setAttribute('role', 'status'); stage.tabIndex = 0;
     if (opts.height) stage.style.height = opts.height + 'px';
-    box.append(cmd.el, tray, stage, status, file); host.textContent = ''; host.append(box);
+    var over2 = el('div', 'lg-album-over');
+    var vb = function (label, text, fn) { var b = el('button', 'lg-album-vb', text); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', fn); over2.append(b); return b; };
+    var bPlay = vb('Play slideshow', '\u25B6 Play', function () { play(!playing); });
+    vb('Thumbnails or single photo', '\u25A6', function () { play(false); show(view === 'grid' ? 'one' : 'grid'); });
+    vb('Full screen', '\u26F6', function () { if (document.fullscreenElement) document.exitFullscreen(); else if (box.requestFullscreen) box.requestFullscreen(); });
+    if (!opts.readOnly) vb('Edit photos', 'Edit', function () { mode(false); });
+    function play(on) { clearInterval(playing); playing = on ? setInterval(function () { if (!box.isConnected) return play(false); at = (at + 1) % photos.length; view = 'one'; draw(1); }, opts.seconds ? opts.seconds * 1000 : 3500) : 0; bPlay.textContent = on ? '\u275A\u275A Pause' : '\u25B6 Play'; bPlay.setAttribute('aria-label', on ? 'Pause slideshow' : 'Play slideshow'); }
+    function mode(v) { viewing = v; play(false); sel = -1; tool = 'move'; view = 'one'; draw(); }
+    box.append(cmd.el, over2, tray, stage, status, file); host.textContent = ''; host.append(box);
     function say(t) { status.textContent = t || ''; }
     function changed() { if (opts.onChange) opts.onChange(api.photos()); }
     function snap() { return JSON.stringify(photos.map(function (p) { return [p.id, p.marks]; })); }
@@ -49,7 +57,7 @@
     var bSave = cmd.button('Download this photo', 'download', function () { save(at); });
     cmd.group([bGrid, bOne]);
     var g1 = cmd.group([bAdd, bUndo]), g2 = cmd.group([bMove, bPen, colour, thick]), g3 = cmd.group([mStick, mSel]), g4 = cmd.group([bLeft, bRight, bDel]);
-    cmd.group([bSave]).classList.add('is-end');
+    cmd.group([bSave, cmd.button('View only', null, function () { mode(true); }, 'View')]).classList.add('is-end');
     if (readOnly) [g1, g2, g3, g4].forEach(function (g) { g.hidden = true; });
 
     function show(v) { view = v; sel = -1; draw(); }
@@ -68,6 +76,10 @@
       var S = STICKERS[m.k], g = svg('g', { 'class': 'lg-album-st' + (i === sel ? ' is-sel' : ''), transform: 'translate(' + m.x * 1000 + ' ' + m.y * 1000 + ') rotate(' + m.turn + ') scale(' + m.size * 10 + ') translate(-50 -50)' });
       g.dataset.i = i;
       g.append(svg('path', { d: S[2], fill: 'none', stroke: '#fff', 'stroke-width': 10, 'stroke-linejoin': 'round' }), svg('path', { d: S[2], fill: S[1], 'fill-rule': 'evenodd', stroke: '#22252b', 'stroke-width': 1.5 }));
+      if (i === sel && !readOnly && !viewing) {
+        var r = 1.6 / m.size;
+        g.append(svg('rect', { x: -4, y: -4, width: 108, height: 108, 'class': 'lg-album-box' }), svg('line', { x1: 50, y1: -4, x2: 50, y2: -4 - 2.4 * r, 'class': 'lg-album-box' }), svg('circle', { cx: 50, cy: -4 - 2.4 * r, r: r, 'class': 'lg-album-grip is-turn' }), svg('circle', { cx: 104, cy: 104, r: r, 'class': 'lg-album-grip is-size' }));
+      }
       return g;
     }
     function frame(p, cls) { var f = el('div', 'lg-album-frame' + (cls ? ' ' + cls : '')), img = el('img'); img.src = p.src; img.alt = p.name; img.draggable = false; f.append(img, overlay(p)); return f; }
@@ -77,6 +89,7 @@
     function draw(dir) {
       bGrid.setAttribute('aria-pressed', String(view === 'grid')); bOne.setAttribute('aria-pressed', String(view === 'one'));
       bMove.setAttribute('aria-pressed', String(tool === 'move')); bPen.setAttribute('aria-pressed', String(tool === 'pen')); bUndo.disabled = !undo.length;
+      box.classList.toggle('is-viewing', viewing); cmd.el.hidden = viewing; over2.hidden = !viewing;
       box.dataset.view = view; box.dataset.tool = tool; stage.textContent = ''; tray.textContent = ''; tray.hidden = view !== 'one';
       if (!photos.length) { stage.append(el('p', 'lg-album-empty', readOnly ? 'This album is empty.' : 'Add photos to start the album.')); return; }
       if (view === 'grid') {
@@ -84,7 +97,7 @@
         var grid = el('div', 'lg-album-grid');
         photos.forEach(function (p, n) {
           var b = el('button', 'lg-album-card' + (n === at ? ' is-current' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Open ' + p.name);
-          var card = frame(p); card.style.aspectRatio = p.w + ' / ' + p.h; b.append(card, el('span', null, p.name)); b.draggable = !readOnly;
+          var card = frame(p); card.style.aspectRatio = p.w + ' / ' + p.h; b.append(card, el('span', null, p.name)); b.draggable = !readOnly && !viewing;
           b.addEventListener('click', function () { go(n, 1); });
           b.addEventListener('focus', function () { at = n; });
           b.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', String(n)); });
@@ -105,19 +118,46 @@
 
     function wire(f, p) {
       var over = f.querySelector('svg');
+      var fingers = new Map(), pinch = null;
+      function span() { var a = Array.from(fingers.values()); return { d: Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) || 1, a: Math.atan2(a[1][1] - a[0][1], a[1][0] - a[0][0]) * 180 / Math.PI }; }
       f.addEventListener('pointerdown', function (e) {
-        if (e.button) return;
+        if (e.pointerType !== 'touch' || readOnly || viewing || tool !== 'move') return;
+        fingers.set(e.pointerId, [e.clientX, e.clientY]);
+        var m = p.marks[sel];
+        if (fingers.size === 2 && m && m.type === 'sticker') {
+          var start = span(), size = m.size, turn = m.turn;
+          pinch = { size: size, turn: turn };
+          var mv = function (ev) { if (!fingers.has(ev.pointerId)) return; fingers.set(ev.pointerId, [ev.clientX, ev.clientY]); if (fingers.size < 2) return; var now = span(); pinch.size = Math.max(0.03, Math.min(0.9, size * now.d / start.d)); pinch.turn = Math.round(((turn + now.a - start.a) % 360 + 360) % 360); var g = over.querySelector('.lg-album-st.is-sel'); if (g) g.setAttribute('transform', markNode(Object.assign({}, m, pinch), -1).getAttribute('transform')); };
+          var end = function (ev) { fingers.delete(ev.pointerId); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); var done = pinch; pinch = null; fingers.clear(); if (done) change(function () { m.size = done.size; m.turn = done.turn; }); };
+          window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+        }
+      });
+      window.addEventListener('pointerup', function (e) { fingers.delete(e.pointerId); });
+      f.addEventListener('pointerdown', function (e) {
+        if (e.button || pinch) return;
         var r = f.getBoundingClientRect(), pt = function (ev) { return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.width]; }, from = pt(e), hit = e.target.closest('.lg-album-st');
-        if (!readOnly && tool === 'pen') {
+        if (!readOnly && !viewing && tool === 'pen') {
           e.preventDefault();
           var m = { type: 'pen', colour: ink, w: width, pts: [from] }, live = markNode(m); over.append(live);
           return drag(function (ev) { if (ev.pointerId !== e.pointerId) return; m.pts.push(pt(ev)); live.setAttribute('d', markNode(m).getAttribute('d')); }, function () { if (m.pts.length < 2) m.pts.push([from[0] + 0.001, from[1]]); change(function () { p.marks.push(m); }); });
         }
-        if (!readOnly && hit) {
+        var grip = e.target.closest('.lg-album-grip');
+        if (!readOnly && grip && p.marks[sel]) {
+          e.preventDefault(); e.stopPropagation();
+          var st = p.marks[sel], node = grip.parentNode, size = st.size, turn = st.turn, cx = st.x, cy = st.y, d0 = Math.hypot(from[0] - cx, from[1] - cy) || 0.01, a0 = Math.atan2(from[1] - cy, from[0] - cx), next = { size: size, turn: turn };
+          return drag(function (ev) {
+            if (ev.pointerId !== e.pointerId) return;
+            var q = pt(ev);
+            if (grip.classList.contains('is-size')) next.size = Math.max(0.03, Math.min(0.9, size * Math.hypot(q[0] - cx, q[1] - cy) / d0));
+            else { var t = turn + (Math.atan2(q[1] - cy, q[0] - cx) - a0) * 180 / Math.PI; if (ev.shiftKey) t = Math.round(t / 15) * 15; next.turn = Math.round((t % 360 + 360) % 360); }
+            node.setAttribute('transform', markNode(Object.assign({}, st, next), -1).getAttribute('transform'));
+          }, function () { change(function () { st.size = next.size; st.turn = next.turn; }); });
+        }
+        if (!readOnly && !viewing && hit) {
           e.preventDefault(); sel = Number(hit.dataset.i); stage.focus({ preventScroll: true });
           var s = p.marks[sel], x = s.x, y = s.y, last = from;
           over.querySelectorAll('.lg-album-st').forEach(function (g) { g.classList.toggle('is-sel', g === hit); });
-          return drag(function (ev) { last = pt(ev); var copy = Object.assign({}, s, { x: x + last[0] - from[0], y: y + last[1] - from[1] }); hit.setAttribute('transform', markNode(copy, sel).getAttribute('transform')); }, function () { change(function () { s.x = Math.max(0, Math.min(1, x + last[0] - from[0])); s.y = Math.max(0, Math.min(p.h / p.w, y + last[1] - from[1])); }); });
+          return drag(function (ev) { last = pt(ev); var copy = Object.assign({}, s, { x: x + last[0] - from[0], y: y + last[1] - from[1] }); hit.setAttribute('transform', markNode(copy, sel).getAttribute('transform')); }, function () { if (pinch) return; change(function () { s.x = Math.max(0, Math.min(1, x + last[0] - from[0])); s.y = Math.max(0, Math.min(p.h / p.w, y + last[1] - from[1])); }); });
         }
         /* otherwise a sideways swipe turns the page */
         var sx = e.clientX;
@@ -128,11 +168,12 @@
     box.addEventListener('keydown', function (e) {
       if (e.target.closest('input,select')) return;
       var k = e.key;
-      if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); back(); }
+      if (viewing && k === ' ' && !e.target.closest('button')) { e.preventDefault(); play(!playing); }
+      else if (!viewing && (e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); back(); }
       else if (view !== 'one') return;
       else if (k === 'ArrowRight') { e.preventDefault(); go(at + 1); stage.focus({ preventScroll: true }); }
       else if (k === 'ArrowLeft') { e.preventDefault(); go(at - 1); stage.focus({ preventScroll: true }); }
-      else if ((k === 'Delete' || k === 'Backspace') && sel >= 0) { e.preventDefault(); change(function () { photos[at].marks.splice(sel, 1); sel = -1; }); }
+      else if (!viewing && (k === 'Delete' || k === 'Backspace') && sel >= 0) { e.preventDefault(); change(function () { photos[at].marks.splice(sel, 1); sel = -1; }); }
       else if (k === 'Escape') show('grid');
     });
     if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
@@ -170,7 +211,7 @@
       if (!photos[n]) return;
       render(n).then(function (c) { c.toBlob(function (b) { var file2 = photos[n].name + '.png'; if (opts.onSave) return opts.onSave(b, file2); var u = URL.createObjectURL(b), a = el('a'); a.href = u; a.download = file2; document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000); say('Downloaded ' + file2); }, 'image/png'); }).catch(function () { say('This photo comes from another site that does not allow saving a copy.'); });
     }
-    var api = { el: box, photos: function () { return JSON.parse(JSON.stringify(photos.map(function (p) { return { src: p.src, name: p.name, w: p.w, h: p.h, marks: p.marks }; }))); }, add: add, go: function (n) { go(n); }, show: show, render: render };
+    var api = { el: box, mode: function (m) { mode(m === 'view'); }, photos: function () { return JSON.parse(JSON.stringify(photos.map(function (p) { return { src: p.src, name: p.name, w: p.w, h: p.h, marks: p.marks }; }))); }, add: add, go: function (n) { go(n); }, show: show, render: render };
     host.__lgAlbum = api; draw(); api.ready = add(opts.photos || []);
     return api;
   };

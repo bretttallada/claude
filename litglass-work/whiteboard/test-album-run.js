@@ -1,0 +1,25 @@
+const { chromium } = require('playwright'); const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'wb'); const T={'.js':'text/javascript','.css':'text/css','.woff':'font/woff'};
+http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u.startsWith('/p/')){const p=fs.readFileSync(root+'/components/'+u.slice(3)+'/preview.html','utf8');r.writeHead(200,{'content-type':'text/html'});return r.end('<!doctype html><meta charset=utf-8><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/components/bundle.css><script src=/components/bundle.js></script><body style="margin:0">'+p)}
+fs.readFile(root+u,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(u)]||'application/octet-stream'});r.end(d)})}).listen(8795,run);
+let fails=0; const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(x)))};
+async function run(){const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1280,height:900},acceptDownloads:true}),errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:8795/p/PhotoAlbum');await pg.waitForTimeout(1500);
+const st=()=>pg.evaluate(()=>document.getElementById('a').__lgAlbum.photos().map(p=>({n:p.name,m:p.marks.map(m=>m.type),x:p.marks[0]&&p.marks[0].x})));
+ok('four thumbnails',await pg.locator('.lg-album-card').count()===4);await pg.screenshot({path:'a1.png'});
+await pg.click('[aria-label="Open Hills"]');ok('flip view',await pg.locator('.lg-album-one').count()===1);
+await pg.click('[aria-label="Next photo"]');ok('next',(await pg.locator('.lg-mm-status').textContent()).startsWith('3 of 4'));await pg.keyboard.press('ArrowLeft');ok('arrow back',(await pg.locator('.lg-mm-status').textContent()).startsWith('2 of 4'));await pg.waitForTimeout(600);
+await pg.click('[aria-label="Draw"]');await pg.waitForTimeout(100);let f=await pg.locator('.lg-album-one .lg-album-frame').boundingBox();await pg.mouse.move(f.x+60,f.y+60);await pg.mouse.down();await pg.mouse.move(f.x+260,f.y+120,{steps:8});await pg.mouse.up();
+ok('drawn',(await st())[1].m.join()==='pen',await st());
+await pg.click('[aria-label="Stickers"]');await pg.click('[aria-label="Heart sticker"]');await pg.waitForTimeout(200);f=await pg.locator('.lg-album-one .lg-album-frame').boundingBox();await pg.mouse.move(f.x+f.width/2,f.y+f.height/2);await pg.mouse.down();await pg.mouse.move(f.x+f.width*0.75,f.y+f.height*0.35,{steps:6});await pg.mouse.up();
+const x=await pg.evaluate(()=>document.getElementById('a').__lgAlbum.photos()[1].marks[1].x);ok('sticker moved',x>0.7,x);await pg.screenshot({path:'a2.png'});
+ok('saved copy has the pen colour',await pg.evaluate(async()=>{const c=await document.getElementById('a').__lgAlbum.render(1);const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=4)if(d[i]>220&&d[i+1]<80&&d[i+2]<80)k++;return k>200}));
+await pg.click('[aria-label="Move photo later"]');ok('reorder',(await st())[2].n==='Hills');await pg.click('[aria-label="Undo"]');ok('undo',(await st())[1].n==='Hills');
+await pg.click('[aria-label="Delete photo"]');ok('delete',(await st()).length===3);await pg.click('[aria-label="Undo"]');ok('undo delete',(await st()).length===4);
+await pg.locator('.lg-album input[type=file]').setInputFiles({name:'new.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="teal"/></svg>')});await pg.waitForTimeout(600);ok('add photo',(await st()).length===5,await st());
+await pg.click('[aria-label="Flip through"]');await pg.evaluate(()=>document.getElementById('a').__lgAlbum.go(1));await pg.waitForTimeout(500);await pg.click('[aria-label="Stickers"]');await pg.click('[aria-label="Star sticker"]');await pg.waitForTimeout(500);
+const last=()=>pg.evaluate(()=>{const a=document.getElementById('a').__lgAlbum.photos();const m=a.flatMap(p=>p.marks).filter(m=>m.k==='star')[0];return m});
+let g=await pg.locator('.lg-album-grip.is-size').boundingBox();await pg.mouse.move(g.x+g.width/2,g.y+g.height/2);await pg.mouse.down();await pg.mouse.move(g.x+80,g.y+80,{steps:6});await pg.mouse.up();ok('sticker resized',(await last()).size>0.2,await last());
+g=await pg.locator('.lg-album-grip.is-turn').boundingBox();await pg.mouse.move(g.x+g.width/2,g.y+g.height/2);await pg.mouse.down();await pg.mouse.move(g.x+90,g.y+70,{steps:6});await pg.mouse.up();ok('sticker turned',(await last()).turn>20,await last());await pg.screenshot({path:'a3.png'});
+await pg.click('[aria-label="View only"]');await pg.waitForTimeout(500);ok('view only hides tools',await pg.locator('.lg-album .lg-cmd').isHidden()&&await pg.locator('.lg-album-grip').count()===0);await pg.screenshot({path:'a4.png'});await pg.click('[aria-label="Edit photos"]');ok('back to editing',await pg.locator('.lg-album .lg-cmd').isVisible());
+ok('no page errors',!errs.length,errs.slice(0,4));console.log('fails',fails);process.exit(0)}
