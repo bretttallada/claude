@@ -1,0 +1,51 @@
+const { chromium } = require('playwright'); const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'wb'); const T={'.js':'text/javascript','.css':'text/css','.html':'text/html'};
+http.createServer((q,r)=>{let u=q.url.split('?')[0];if(u==='/t'){const p=fs.readFileSync(root+'/components/Whiteboard/preview.html','utf8');r.writeHead(200,{'content-type':'text/html'});return r.end('<!doctype html><meta charset=utf-8><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/components/bundle.css><script src=/components/bundle.js></script><script>LitquidGlass.configure({effects:"full"},undefined,{persist:false})</script>'+p)}
+fs.readFile(root+u,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(u)]||'application/octet-stream'});r.end(d)})}).listen(8791,run);
+let fails=0; const ok=(n,c)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n)};
+async function run(){const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1000,height:820}}),errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:8791/t');await pg.waitForTimeout(1500);
+const D=()=>pg.evaluate(()=>document.querySelector('.wb-demo').__lgWhiteboard.data().items);
+const n=async()=>(await D()).length;
+await pg.screenshot({path:'s1.png'});
+ok('demo renders',await n()===10);
+const cv=await pg.locator('.lg-wb .lg-mm-cv').boundingBox();
+const P=(x,y)=>[cv.x+x,cv.y+y];
+async function drag(a,c){await pg.mouse.move(...a);await pg.mouse.down();await pg.mouse.move((a[0]+c[0])/2,(a[1]+c[1])/2,{steps:4});await pg.mouse.move(...c,{steps:4});await pg.mouse.up();}
+const empty=P(cv.width-110,cv.height-50);
+await pg.mouse.click(...empty);await pg.keyboard.press('p');await drag(P(cv.width-200,cv.height-60),P(cv.width-90,cv.height-20));ok('pen draws',(await D()).filter(i=>i.type==='pen').length===2);
+await pg.keyboard.press('Escape');await pg.keyboard.press('Control+z');ok('undo',await n()===10);await pg.keyboard.press('Control+y');ok('redo',await n()===11);
+await pg.keyboard.press('e');const pen=(await D()).at(-1).id;
+await pg.evaluate(()=>0);await drag(P(cv.width-200,cv.height-62),P(cv.width-90,cv.height-20));ok('eraser removes stroke',await n()===10);
+await pg.keyboard.press('v');
+const box=id=>pg.locator(`.lg-wb-item[data-id="${id}"]`).boundingBox();
+let a=await box('d');const before=(await D()).find(i=>i.id==='d');await drag([a.x+20,a.y+20],[a.x+20,a.y+60]);ok('move object',(await D()).find(i=>i.id==='d').y>before.y+30);
+a=await box('a');await pg.mouse.dblclick(a.x+a.width/2,a.y+a.height/2);ok('double-click edits note',await pg.locator('.lg-wb-input').count()===1);await pg.keyboard.press('Control+a');await pg.keyboard.type('Hello');await pg.keyboard.press('Enter');ok('text saved',(await D()).find(i=>i.id==='a').text==='Hello');
+await pg.keyboard.press('Escape');await pg.mouse.dblclick(...empty);ok('double-click empty adds note',await n()===11);await pg.keyboard.type('New');await pg.keyboard.press('Enter');
+await pg.keyboard.press('Delete');ok('delete key',await n()===10);
+await pg.keyboard.press('r');await drag(P(cv.width-160,cv.height-90),P(cv.width-60,cv.height-30));ok('shape drawn',(await D()).filter(i=>i.type==='rect').length===2);
+let h=await pg.locator('.lg-wb-handle.is-se').boundingBox();const w0=(await D()).at(-1).w;await drag([h.x+5,h.y+5],[h.x+45,h.y+25]);ok('resize',(await D()).at(-1).w>w0+20);
+await pg.screenshot({path:'s2.png'});
+await pg.keyboard.press('Delete');
+await pg.keyboard.press('Escape');await pg.keyboard.press('c');a=await box('a');const c=await box('c');await drag([a.x+a.width/2,a.y+a.height/2],[c.x+c.width/2,c.y+c.height/2]);ok('connector attaches',(await D()).some(i=>i.type==='connector'&&i.from==='a'&&i.to==='c'));
+await pg.keyboard.press('Escape');a=await box('a');await pg.mouse.click(a.x+10,a.y+10);await pg.keyboard.down('Shift');const bb=await box('b');await pg.mouse.click(bb.x+10,bb.y+10);await pg.keyboard.up('Shift');
+await pg.keyboard.press('Control+g');let d=await D();ok('group',d.find(i=>i.id==='a').group&&d.find(i=>i.id==='a').group===d.find(i=>i.id==='b').group);
+await pg.screenshot({path:'s3.png'});
+await pg.keyboard.press('Control+d');ok('duplicate',await n()===13);await pg.keyboard.press('Control+z');
+await pg.keyboard.press('Escape');await pg.keyboard.press('Enter');const x0=(await D()).find(i=>i.id==='f').x;await pg.keyboard.press('ArrowRight');ok('keyboard select and move',(await D()).some(i=>i.x!==x0));await pg.keyboard.press('Control+z');
+await pg.keyboard.press('Escape');let c0=await n();await pg.keyboard.press('n');await pg.keyboard.press('Enter');await pg.keyboard.press('Escape');ok('place by keyboard',await n()===c0+1);await pg.keyboard.press('Control+z');
+await pg.keyboard.press('Escape');await pg.keyboard.press('h');const t0=await box('a');await drag(P(300,200),P(360,230));const t1=await box('a');ok('hand pans',Math.abs(t1.x-t0.x-60)<3);
+await pg.click('[aria-label="Zoom in"]');ok('zoom lays out bigger',(await box('a')).width>t1.width*1.1);await pg.click('[aria-label="Fit all"]');
+const rt=await pg.evaluate(()=>{const w=document.querySelector('.wb-demo').__lgWhiteboard,a=w.data();w.setData(a);const b=w.data();const d=[];a.items.forEach((x,i)=>{for(const k in x)if(x[k]!==b.items[i][k])d.push([x.type,k,x[k],b.items[i][k]])});return d});ok('JSON round trip',!rt.length);if(rt.length)console.log(JSON.stringify(rt.slice(0,6)));
+await pg.keyboard.press('Escape');await pg.keyboard.press('v');await pg.locator('.lg-wb-item[data-id="d"]').focus();await pg.keyboard.press('Enter');await pg.keyboard.press('Escape');
+await pg.locator('.lg-wb-ctx [aria-label="Colour 2"]').focus();await pg.keyboard.press('Enter');ok('palette by keyboard keeps focus',await pg.evaluate(()=>document.activeElement.getAttribute('aria-label'))==='Colour 2'&&(await D()).find(i=>i.id==='d').colour==='2');
+await pg.locator('.lg-wb [aria-label="Zoom out"]').focus();const k0=(await box('a')).width;await pg.keyboard.press('Space');ok('space presses buttons',(await box('a')).width<k0);
+await pg.click('[aria-label="Export"]');
+for(const k of ['PNG','SVG','JSON']){const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:8000}).catch(()=>null),pg.click(`[aria-label="Download ${k}"]`)]);ok('export '+k,!!dl);if(dl)await dl.saveAs('out.'+k.toLowerCase())}
+const bad=await pg.evaluate(()=>{const w=document.querySelector('.wb-demo').__lgWhiteboard;w.importText('{"items":[{"id":"z","type":"image","points":"https://example.com/x.png"},{"id":"q","type":"note","text":"<img src=x onerror=window.pwn=1>"}]}');document.querySelector('.lg-wb [aria-label="Replace this board"]').click();return [w.data().items.length,!!window.pwn]});ok('unsafe import refused',bad[0]===1&&!bad[1]);
+await pg.evaluate(()=>{const w=document.querySelector('.wb-demo').__lgWhiteboard;const items=[];for(let i=0;i<1000;i++)items.push({id:'n'+i,type:'note',x:(i%40)*170,y:Math.floor(i/40)*170,w:150,h:150,text:'Note '+i});let t=performance.now();w.setData({items});window.t1=performance.now()-t;t=performance.now();document.querySelector('.lg-wb [aria-label="Zoom in"]').click();document.body.offsetHeight;window.t2=performance.now()-t});
+console.log('1000 objects ms load/zoom',await pg.evaluate(()=>[Math.round(t1),Math.round(t2)]));
+await pg.evaluate(()=>location.reload());await pg.waitForTimeout(1500);
+await pg.setViewportSize({width:390,height:800});await pg.waitForTimeout(400);ok('narrow view fits the board',await pg.evaluate(()=>{const c=document.querySelector('.lg-wb .lg-mm-cv').getBoundingClientRect(),f=document.querySelector('.lg-wb-item.is-frame').getBoundingClientRect();return f.left>=c.left&&f.right<=c.right}));await pg.evaluate(()=>LitquidGlass.colorMode&&LitquidGlass.colorMode('dark'));await pg.waitForTimeout(600);await pg.screenshot({path:'s4.png'});
+ok('no page errors',!errs.length);if(errs.length)console.log(errs.slice(0,5));console.log('fails',fails);await b.close();process.exit(0)}

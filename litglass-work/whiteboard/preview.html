@@ -1,0 +1,23 @@
+<!-- @dsCard group="Data" height=720 subtitle="A free canvas: pen, sticky notes, shapes, connectors and frames; export PNG, SVG and JSON" -->
+<div class="lg-root" style="padding:12px">
+  <div class="lg-stage" data-light style="min-height:696px;padding:16px;box-sizing:border-box"><div class="wb-demo"></div></div>
+</div>
+<script>
+(function () {
+  var LG = window.LitquidGlass, o = 0;
+  function it(id, type, x, y, w, h, extra) { var n = { id: id, type: type, x: x, y: y, w: w, h: h, order: ++o }; for (var k in extra) n[k] = extra[k]; return n; }
+  LG.whiteboard(document.querySelector('.wb-demo'), { data: { diagram: { id: 'demo', title: 'Lobby lighting workshop' }, items: [
+    it('f', 'frame', 0, 0, 640, 400, { text: 'Ideas' }),
+    it('a', 'note', 32, 40, 150, 150, { text: 'Warm cove light at the desk', colour: '4' }),
+    it('b', 'note', 208, 40, 150, 150, { text: 'Dim to 30% after hours', colour: '3' }),
+    it('c', 'note', 32, 216, 150, 150, { text: 'Daylight sensor by the glass', colour: '1' }),
+    it('d', 'rect', 420, 70, 180, 90, { text: 'Lighting plan', colour: '7' }),
+    it('e', 'ellipse', 440, 260, 140, 90, { text: 'Client review', colour: '6' }),
+    it('g', 'connector', 0, 0, 0, 0, { from: 'd', to: 'e', text: 'Friday' }),
+    it('h', 'connector', 0, 0, 0, 0, { from: 'b', to: 'd', style: '{"path":"elbow"}' }),
+    it('i', 'pen', 236, 240, 130, 50, { points: '0,40 20,10 40,34 62,6 84,38 108,14 130,22', colour: '8', style: '{"sw":3}' }),
+    it('j', 'text', 224, 310, 160, 40, { text: 'Sketch here' })
+  ] } });
+  LG.stage(document.querySelector('.lg-stage'), { seed: 7 });
+})();
+</script>
