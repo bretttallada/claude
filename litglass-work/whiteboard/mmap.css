@@ -1,0 +1,19 @@
+
+/* ================= Mind map: soft pills, quiet branches, buttons at hand ================= */
+.lg-mm .lg-mm-node, .lg-mm .lg-mm-node.is-left { border: 1.5px solid transparent; border-radius: 12px; corner-shape: squircle !important; background: color-mix(in srgb, var(--c) 14%, var(--surface, #fff)); box-shadow: none; font-weight: 600; cursor: pointer; outline-offset: 2px; }
+.lg-mm .lg-mm-node.is-leaf { background: var(--surface, #fff); border-color: color-mix(in srgb, var(--c) 45%, transparent); font-weight: 500; }
+.lg-mm .lg-mm-node.is-root { border-color: transparent; border-radius: 18px; background: var(--foreground, #0b0b0c); color: var(--background, #fff); font-weight: 700; }
+.lg-mm .lg-mm-node:hover { border-color: var(--c); }
+.lg-mm .lg-mm-node.is-sel { border-color: var(--ring, #2563eb); outline: 2px solid var(--ring, #2563eb); box-shadow: none; }
+.lg-mm .lg-mm-node.is-drop { outline: 2px dashed var(--ring, #2563eb); outline-offset: 4px; }
+.lg-mm .lg-mm-node.is-before::before, .lg-mm .lg-mm-node.is-after::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--ring, #2563eb); top: -7px; }
+.lg-mm .lg-mm-node.is-after::before { top: auto; bottom: -7px; }
+.lg-mm-lines path { opacity: .9; stroke-linecap: round; }
+.lg-mm-plus { position: absolute; z-index: 4; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 8px; corner-shape: squircle !important; background: var(--ring, #2563eb); color: #fff; font: 600 16px/20px var(--font-sans, system-ui); cursor: pointer; }
+.lg-mm-mini { position: absolute; z-index: 6; display: flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid var(--border, rgba(20,24,40,.18)); border-radius: 12px; corner-shape: squircle !important; background: var(--surface, #fff); white-space: nowrap; }
+.lg-mm-mini .lg-mm-sw { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 6px; corner-shape: squircle !important; cursor: pointer; }
+.lg-mm-mini button:not(.lg-mm-sw) { height: 24px; min-width: 24px; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: 500 12px var(--font-sans, system-ui); cursor: pointer; }
+.lg-mm-mini[hidden], .lg-mm-plus[hidden], .lg-mm-mini [hidden] { display: none !important; }
+.lg-mm-bar .lg-cmd { min-height: 40px; }
+@media (forced-colors: active) { .lg-mm .lg-mm-node { border-color: CanvasText; } }
+.lg-mm .lg-mm-node:not(:hover):not(.is-sel):not([aria-expanded="false"]) .lg-mm-fold { opacity: 0; }
