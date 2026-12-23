@@ -2,10 +2,14 @@
 
 Tools: Select (V), Hand (H or hold Space), Pen (P), Highlighter (M), Eraser (E), Sticky note (N), Text (T), Shape (R), Connector (C), Frame (F), Image (I).
 
-`data` is `{ diagram: { id, title }, items: [...] }`. Each item has id, type, x, y, w, h, order, text, colour (1 to 8 or #rrggbb), style, points, from, to, group and locked. Pictures are stored in `points` as embedded data URLs; remote addresses are refused.
+`data` is `{ diagram: { id, title, scenes }, items: [...] }`. Each item has id, type, x, y, w, h, order, text, colour (1 to 8 or #rrggbb), style, points, from, to, group and locked. Pictures are stored in `points` as embedded data URLs; remote addresses are refused.
 
 `save(changes, data)` receives `{ upserts, deletes }` and may return a promise; a rejected save is undone. `onChange(data, changes)` reports every change.
 
 The returned object has data(), setData(data), importText(json), fit(), select(ids), setTool(name) and svg().
+
+Select a note or shape and click or drag a + to add a connected one (Ctrl + arrow keys do the same). Type to edit the selected object. List makes a note from each line. Exports use the theme's colours, or white for printing.
+
+Scenes saves named views (position and zoom) with the board: go to, rename, update or delete them. They are in `diagram.scenes`, travel in JSON export, and reach `save` as `changes.diagram`. Scene changes are not part of undo.
 
 One person edits at a time. Boards hold up to 2,000 objects. Table definitions for SharePoint and Dataverse are in schema/.

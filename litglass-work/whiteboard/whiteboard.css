@@ -61,6 +61,12 @@
 .lg-wb .lg-fc-swatch[aria-pressed="true"] { outline: 2px solid var(--foreground, #0b0b0c); outline-offset: 1px; }
 .lg-wb-custom { width: 26px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .lg-wb .lg-mm-zoom { z-index: 5; }
+.lg-wb-plus { position: absolute; z-index: 3; translate: -50% -50%; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; corner-shape: round !important; border: 1.5px solid var(--ring, #2563eb); background: var(--surface, #fff); color: var(--foreground, #0b0b0c); font: 600 13px/1 var(--font-sans, system-ui); cursor: copy; }
+.lg-wb-plus::after { content: ''; position: absolute; inset: -6px; }
+@media (pointer: coarse) { .lg-wb-plus { width: 26px; height: 26px; } }
+.lg-wb-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.lg-wb-scene { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lg-wb-name { flex: 1 1 140px; min-width: 0; box-sizing: border-box; min-height: 32px; font: 13px var(--font-sans, system-ui); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-strong, rgba(20,24,40,.25)); background: var(--surface, #fff); color: inherit; }
 @container (max-width: 560px) {
   .lg-wb .lg-wb-main { flex-direction: column-reverse; }
   .lg-wb-rail { flex-direction: row; flex-wrap: wrap; align-self: stretch; justify-content: center; }
