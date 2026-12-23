@@ -14,7 +14,7 @@ h=rd('index.html')
 entry=json.dumps({"name":"Whiteboard","group":"Data","sub":"A free canvas: pen, sticky notes, shapes, connectors and frames; export PNG, SVG and JSON","h":720,"doc":True},separators=(',',':'))
 assert h.count(',{"name":"Cover"')==1
 sheet=json.dumps({"name":"Sheet","group":"Data","sub":"Small editable tables: formulas, paste from a spreadsheet, CSV and Excel import, shown live on a whiteboard","h":520,"doc":True},separators=(',',':'))
-h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224060000'); wr('index.html',h)
+h=h.replace(',{"name":"Cover"',','+entry+','+sheet+',{"name":"Cover"').replace('?v=20261223230000','?v=20261224070000'); wr('index.html',h)
 m=rd('manifest.json')
 a='"summary": "An editable flowchart with CSV and JSON import and export."\n    }'
 assert a in m

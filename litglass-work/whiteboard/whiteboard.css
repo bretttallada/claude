@@ -74,3 +74,9 @@
 }
 @media (forced-colors: active) { .lg-wb-item:is(.is-note, .is-frame) { border: 1px solid CanvasText; } .lg-wb-item .is-shape { stroke: CanvasText; fill: Canvas; } .lg-wb-wire .is-line, .lg-wb-item .is-line { stroke: CanvasText; } .lg-wb-tool[aria-pressed="true"] { outline: 2px solid Highlight; } }
 .lg-wb-ctx .lg-wb-op { width: 90px; accent-color: var(--ring, #2563eb); cursor: pointer; }
+/* fill opacity: backgrounds only, never text or outlines */
+.lg-wb-item .is-shape { fill-opacity: var(--fo, 1); }
+.lg-wb-item.is-note { background: color-mix(in srgb, color-mix(in srgb, var(--c, var(--lg-s4)) 35%, #fff) calc(var(--fo, 1) * 100%), transparent); }
+.lg-wb-item.is-note.is-faint { color: var(--foreground, #0b0b0c); }
+.lg-wb .lg-wb-item.is-table { background: color-mix(in srgb, var(--surface, #fff) calc(var(--fo, 1) * 100%), transparent); }
+.lg-wb-item.is-image img { opacity: var(--fo, 1); }

@@ -13,7 +13,7 @@
     ['connector', 'Connector', 'C', 'M5 19L19 5 M10 5h9v9'], ['frame', 'Frame', 'F', 'M7 2v20 M17 2v20 M2 7h20 M2 17h20'], ['image', 'Image', 'I', 'M3 5h18v14H3z M3 17l5-5 4 4 3-3 6 5 M16 9h.01'], ['table', 'Table', 'G', 'M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16']];
   var SHAPES = [['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['diamond', 'Diamond'], ['triangle', 'Triangle']];
   var TYPES = ['pen', 'highlight', 'note', 'text', 'rect', 'ellipse', 'diamond', 'triangle', 'connector', 'frame', 'image', 'table'];
-  var STYLE = { op: [0.1, 1], sw: [1, 40], size: [8, 96], bold: [0, 1], align: ['left', 'center', 'right'], fill: [0, 1], path: ['straight', 'elbow'], arrows: ['end', 'both', 'none'] };
+  var STYLE = { op: [0, 1], sw: [1, 40], size: [8, 96], bold: [0, 1], align: ['left', 'center', 'right'], fill: [0, 1], path: ['straight', 'elbow'], arrows: ['end', 'both', 'none'] };
   var IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
   var DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
   var HEX = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
@@ -182,7 +182,14 @@
       if (n.type === 'note') return '<rect ' + rect + ' rx="6" fill="' + mix(hex(n.colour, T.series[3]), 0.35, '#ffffff') + '"/>' + text(n, s.size || 15, s.align || 'left', '#111111', true, s.bold);
       if (n.type === 'text') return text(n, s.size || 18, s.align || 'left', n.colour ? mix(c, 0.45, T.fg) : T.fg, true, s.bold);
       return '<path transform="translate(' + n.x + ' ' + n.y + ')" d="' + outline(n.type, n.w, n.h) + '" fill="' + (s.fill === 0 ? 'none' : mix(c, 0.16, T.surface)) + '" stroke="' + c + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' + text(n, s.size || 14, s.align || 'center', T.fg, false, s.bold);
-    }).map(function (h, i) { var op = style(sorted[i].style).op; return op != null && op < 1 ? '<g opacity="' + op + '">' + h + '</g>' : h; }).join('');
+    }).map(function (h, i) {
+      /* only the fill fades: the first shape drawn for the object is its background */
+      var n = sorted[i], op = style(n.style).op;
+      if (op == null || op >= 1) return h;
+      if (n.type === 'image') return h.replace('<image ', '<image opacity="' + op + '" ');
+      if (n.type === 'note' && op < 0.55) h = h.split('fill="#111111"').join('fill="' + T.fg + '"');
+      return h.replace(/<(rect|path)( [^>]*?fill="(?!none))/, '<$1 fill-opacity="' + op + '"$2');
+    }).join('');
     var W = Math.ceil(b.w + pad * 2), H = Math.ceil(b.h + pad * 2);
     return { w: W, h: H, text: '<svg xmlns="' + NS + '" width="' + W + '" height="' + H + '" viewBox="' + (b.x - pad) + ' ' + (b.y - pad) + ' ' + W + ' ' + H + '"><rect x="' + (b.x - pad) + '" y="' + (b.y - pad) + '" width="' + W + '" height="' + H + '" fill="' + T.bg + '"/>' + body + '</svg>' };
   }
@@ -294,14 +301,12 @@
       var st = d.style; st.cssText = ''; st.zIndex = t === 'frame' ? 0 : t === 'connector' ? 1 : 10 + e.z;
       if (n.colour) { st.setProperty('--c', css(n.colour)); d.classList.add('has-c'); }
       st.setProperty('--sw', s.sw || (t === 'highlight' ? 16 : t === 'pen' ? 3 : 2));
-      if (s.op != null) st.opacity = s.op;
-      e.wire.style.opacity = '';
+      if (s.op != null) { st.setProperty('--fo', s.op); d.classList.toggle('is-faint', s.op < 0.55); }
       e.wire.textContent = '';
       if (t === 'connector') {
         var p = route(n, map), m = middle(p), sw = s.sw || 2;
         e.wire.setAttribute('class', 'lg-wb-wire' + (sel.has(n.id) ? ' is-sel' : ''));
         e.wire.style.cssText = n.colour ? '--c:' + css(n.colour) : '';
-        if (s.op != null) e.wire.style.opacity = s.op;
         e.wire.append(svg('path', { 'class': 'is-line', d: line(p) + heads(n, p, sw), 'stroke-width': sw }), svg('path', { 'class': 'is-hit', d: line(p), 'data-id': n.id }));
         st.setProperty('--x', m[0]); st.setProperty('--y', m[1]);
         d.append(el('span', 'lg-wb-text', n.text)); return;
@@ -517,10 +522,11 @@
         if (list.length === 1 && list[0].type === 'frame') more.append(button('Export this frame', 'Export', function () { exportPanel(null, list[0]); }));
         ctx.append(more);
       }
-      if (has) {
-        var op = el('input', 'lg-wb-op'), now = value('op'); op.type = 'range'; op.min = 10; op.max = 100; op.step = 5; op.value = Math.round((now == null ? 1 : now) * 100);
-        op.setAttribute('aria-label', 'Opacity'); op.title = 'Opacity ' + op.value + '%';
-        op.addEventListener('input', function () { list.forEach(function (n) { var e = els.get(n.id); if (e && !n.locked) { e.g.style.opacity = op.value / 100; e.wire.style.opacity = op.value / 100; } }); });
+      var filled = list.filter(function (n) { return /^(note|image|table)$/.test(n.type) || (/^(rect|ellipse|diamond|triangle)$/.test(n.type) && style(n.style).fill !== 0); });
+      if (filled.length) {
+        var op = el('input', 'lg-wb-op'), now = style(filled[0].style).op; op.type = 'range'; op.min = 0; op.max = 100; op.step = 5; op.value = Math.round((now == null ? 1 : now) * 100);
+        op.setAttribute('aria-label', 'Fill opacity'); op.title = 'Fill opacity ' + op.value + '%';
+        op.addEventListener('input', function () { filled.forEach(function (n) { var e = els.get(n.id); if (e && !n.locked) { e.g.style.setProperty('--fo', op.value / 100); e.g.classList.toggle('is-faint', op.value < 55); } }); });
         op.addEventListener('change', function () { set('op', op.value / 100); });
         ctx.append(op);
       }

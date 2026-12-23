@@ -16,6 +16,6 @@ The Table tool (G) puts a Sheet on the board: a new one, or one the app already 
 
 Scrolling moves the board, Shift + scroll or a thumb wheel moves it sideways, Ctrl or Cmd + scroll zooms at the pointer, and pressing the wheel drags. The mind map, flowchart and graph explorer do the same.
 
-Selected objects have an opacity slider (10 to 100%), kept in the saved board and in exports.
+Shapes, sticky notes, tables and pictures have a fill opacity slider (0 to 100%). Text and outlines stay solid. It is kept in the saved board and in exports.
 
 One person edits at a time. Boards hold up to 2,000 objects. Table definitions for SharePoint and Dataverse are in schema/.
