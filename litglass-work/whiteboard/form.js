@@ -22,33 +22,68 @@
     if (f.type === 'choice' && (f.options || []).indexOf(x) < 0) return f.label + ' is not one of the choices';
     return '';
   }
-  /* one input for one field; returns its node */
+  /* ----- one input for one field, built from the design system's own components ----- */
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  /* the listbox animates only while someone steps it */
+  function drive(c) { var last = 0, until = 0, on = false; function tick(t) { c.step(Math.min(0.05, last ? (t - last) / 1000 : 0.016)); last = t; if (t < until) requestAnimationFrame(tick); else on = false; } return function () { until = performance.now() + 900; if (!on) { on = true; last = 0; requestAnimationFrame(tick); } }; }
+  function select(label, options, value, change, disabled) {
+    var root = el('div', 'lg-select'), b = el('button', 'lg-select-trigger'), span = el('span', null, value || '\u2014'), list = el('ul', 'lg-listbox');
+    b.type = 'button'; b.setAttribute('aria-label', label); b.disabled = !!disabled; b.append(span); b.insertAdjacentHTML('beforeend', CHEV);
+    list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', label); list.tabIndex = -1; list.hidden = true; list.append(el('li', 'lg-listbox-lens'));
+    [''].concat(options).forEach(function (o) { var li = el('li', 'lg-option'); li.setAttribute('role', 'option'); li.setAttribute('data-value', o); li.setAttribute('data-label', o || '\u2014'); li.setAttribute('aria-selected', String(o === (value || ''))); li.append(el('span', null, o || '\u2014')); li.insertAdjacentHTML('beforeend', TICK); list.append(li); });
+    root.append(b, list);
+    var c = LG.select(root), wake = drive(c);
+    ['click', 'keydown', 'pointermove', 'pointerdown', 'focusout'].forEach(function (n) { root.addEventListener(n, wake); });
+    root.addEventListener('change', function (e) { e.stopPropagation(); var d = e.detail || {}; change(options[d.index - 1] || ''); });
+    return root;
+  }
+  function checkbox(label, on, change, hideText) {
+    var wrap = el('div', 'lg-check-group'), row = el('label', 'lg-check' + (on ? ' is-checked' : '')), i = el('input'), bx = el('span', 'lg-check-box'), fill = el('span', 'lg-check-fill');
+    i.type = 'checkbox'; i.checked = !!on; i.setAttribute('aria-label', label); bx.append(fill); bx.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path class="lg-check-tick" d="M5 12l5 5 9-10"/></svg>');
+    row.append(i, bx); if (!hideText) row.append(el('span', null, label)); wrap.append(row);
+    function paint() { row.classList.toggle('is-checked', i.checked); fill.style.transform = i.checked ? 'scale(1)' : 'scale(0)'; }
+    i.addEventListener('change', function () { paint(); change(i.checked); }); paint();
+    wrap.set = function (v) { i.checked = v; paint(); };
+    return wrap;
+  }
+  function field(input, multi) { var w = el('div', 'lg-field' + (multi ? ' is-multi' : '')); w.append(input); return w; }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function toDate(v) { var m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : undefined; }
   function control(f, value, people, readOnly, change) {
-    var id = 'lgf' + (++seq), c, i;
-    if (f.type === 'multiline') { c = el('textarea'); c.rows = 3; c.value = value || ''; }
-    else if (f.type === 'choice') { c = el('select'); [''].concat(f.options || []).forEach(function (o) { var x = el('option', null, o || '\u2014'); x.value = o; c.append(x); }); c.value = value || ''; }
-    else if (f.type === 'multichoice') {
+    var c, label = f.label;
+    if (readOnly) { c = el('input'); c.readOnly = true; c.setAttribute('aria-label', label); c.value = empty(value) ? '\u2014' : Array.isArray(value) ? value.join(', ') : value === true ? 'Yes' : value === false ? 'No' : value; return field(c); }
+    if (f.type === 'choice') return select(label, f.options || [], value, change);
+    if (f.type === 'toggle') {
+      c = el('button', 'lg-switch'); c.type = 'button'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', label); c.setAttribute('aria-checked', String(!!value)); c.append(el('span', 'knob lg-glass'));
+      c.addEventListener('click', function () { var on = c.getAttribute('aria-checked') !== 'true'; c.setAttribute('aria-checked', String(on)); change(on); }); return c;
+    }
+    if (f.type === 'multichoice') {
       c = el('div', 'lg-form-chips'); var chosen = new Set(value || []);
-      (f.options || []).forEach(function (o) { var b = btn(null, o, function () { if (chosen.has(o)) chosen.delete(o); else chosen.add(o); b.setAttribute('aria-pressed', String(chosen.has(o))); change((f.options || []).filter(function (x) { return chosen.has(x); })); }); b.setAttribute('aria-pressed', String(chosen.has(o))); b.disabled = readOnly; c.append(b); });
-      c.setAttribute('role', 'group'); c.setAttribute('aria-label', f.label); return c;
-    } else if (f.type === 'rating') {
-      c = el('div', 'lg-form-rating'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', f.label);
+      (f.options || []).forEach(function (o) { var b = btn('lg-form-chip', o, function () { if (chosen.has(o)) chosen.delete(o); else chosen.add(o); b.setAttribute('aria-pressed', String(chosen.has(o))); change((f.options || []).filter(function (x) { return chosen.has(x); })); }); b.setAttribute('aria-pressed', String(chosen.has(o))); c.append(b); });
+      c.setAttribute('role', 'group'); c.setAttribute('aria-label', label); return c;
+    }
+    if (f.type === 'rating') {
+      c = el('div', 'lg-form-rating'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', label);
       var stars = [], paint = function (n) { stars.forEach(function (s, j) { s.textContent = j < n ? '\u2605' : '\u2606'; s.setAttribute('aria-pressed', String(j + 1 === n)); }); };
-      [1, 2, 3, 4, 5].forEach(function (n) { var b = btn(null, '', function () { paint(n); change(n); }); b.setAttribute('aria-label', n + ' of 5'); b.disabled = readOnly; stars.push(b); c.append(b); }); paint(Number(value) || 0); return c;
-    } else if (f.type === 'toggle') { c = el('input'); c.type = 'checkbox'; c.checked = !!value; }
-    else if (f.type === 'person' || f.type === 'people') {
-      var many = f.type === 'people', wrap = el('div', 'lg-form-people'), list = el('datalist'), picked = many ? (value || []).slice() : [];
-      list.id = id + 'l'; people.forEach(function (p) { var o = el('option'); o.value = p; list.append(o); });
-      i = el('input'); i.setAttribute('list', list.id); i.setAttribute('aria-label', f.label); i.placeholder = many ? 'Add a person' : 'Find a person'; i.disabled = readOnly; if (!many) i.value = value || '';
-      var chips = el('div', 'lg-form-chips');
-      var draw = function () { chips.textContent = ''; picked.forEach(function (p, j) { var b = btn(null, p + ' \u00d7', function () { picked.splice(j, 1); draw(); change(picked.slice()); }); b.setAttribute('aria-label', 'Remove ' + p); b.disabled = readOnly; chips.append(b); }); };
-      i.addEventListener('change', function () { var p = i.value.trim(); if (!many) return change(p); if (p && picked.indexOf(p) < 0) picked.push(p); i.value = ''; draw(); change(picked.slice()); });
-      if (many) { draw(); wrap.append(chips); } wrap.append(i, list); return wrap;
-    } else { c = el('input'); c.type = NATIVE[f.type] || 'text'; if (f.type === 'currency') c.step = '0.01'; c.value = value === undefined || value === null ? '' : value; }
-    c.setAttribute('aria-label', f.label); if (f.placeholder) c.placeholder = f.placeholder;
-    c.disabled = readOnly && (f.type === 'choice' || f.type === 'toggle'); if (readOnly && c.type !== 'checkbox') c.readOnly = true;
-    c.addEventListener(c.tagName === 'SELECT' || c.type === 'checkbox' ? 'change' : 'input', function () { change(f.type === 'toggle' ? c.checked : (f.type === 'number' || f.type === 'currency') && c.value !== '' ? Number(c.value) : c.value); });
-    return c;
+      [1, 2, 3, 4, 5].forEach(function (n) { var b = btn(null, '', function () { paint(n); change(n); }); b.setAttribute('aria-label', n + ' of 5'); stars.push(b); c.append(b); }); paint(Number(value) || 0); return c;
+    }
+    if (f.type === 'date' || f.type === 'datetime') {
+      var d = el('div'), timed = f.type === 'datetime';
+      LG.datePicker(d, { label: label, value: toDate(value), time: timed ? 'required' : false, placeholder: timed ? 'Pick date and time' : 'Pick a date', onChange: function (v) { change(v ? v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate()) + (timed ? 'T' + pad(v.getHours()) + ':' + pad(v.getMinutes()) : '') : ''); } });
+      return d;
+    }
+    if (f.type === 'time') { var t = el('div'), m = /^(\d\d?):(\d\d)/.exec(value || ''); LG.timePicker(t, { label: label, value: m ? { h: +m[1], m: +m[2] } : undefined, onChange: function (v) { change(v ? pad(v.h) + ':' + pad(v.m) : ''); } }); return t; }
+    if (f.type === 'person' || f.type === 'people') {
+      var one = f.type === 'person', p = el('div'), now = [].concat(value || []), names = people.concat(now.filter(function (x) { return people.indexOf(x) < 0; }));
+      LG.peoplePicker(p, { label: label, single: one, people: names.map(function (n) { return { name: n }; }), value: now, onChange: function (v) { change(one ? (v ? v.name : '') : v.map(function (x) { return x.name; })); } });
+      return p;
+    }
+    c = el(f.type === 'multiline' ? 'textarea' : 'input');
+    if (f.type === 'multiline') c.rows = 3; else { c.type = NATIVE[f.type] || 'text'; if (f.type === 'currency') c.step = '0.01'; }
+    c.value = value === undefined || value === null ? '' : value; c.setAttribute('aria-label', label); if (f.placeholder) c.placeholder = f.placeholder;
+    c.addEventListener('input', function () { change((f.type === 'number' || f.type === 'currency') && c.value !== '' ? Number(c.value) : c.value); });
+    return field(c, f.type === 'multiline');
   }
 
   /* opts: def, data, people [names], readOnly, submitText, onChange(data), onSubmit(data) */
@@ -79,13 +114,13 @@
         });
         box.append(pane);
       });
-      if (!opts.readOnly && opts.onSubmit) { var go = el('button', 'lg-form-go', opts.submitText || 'Submit'); go.type = 'submit'; box.append(go); }
+      if (!opts.readOnly && opts.onSubmit) { var go = el('button', 'lg-btn primary lg-form-go', opts.submitText || 'Submit'); go.type = 'submit'; box.append(go); }
       rules();
     }
     function validate() {
       var first = null;
       rows.forEach(function (r) { var m = shown(r.f, data) ? check(r.f, data) : ''; r.err.textContent = m; if (m && !first) first = r; });
-      if (first) { var t = box.querySelector('.lg-form-tabs'); if (t && t.children[first.tab]) t.children[first.tab].click(); var i = first.row.querySelector('input, select, textarea, button'); if (i) i.focus(); }
+      if (first) { var t = box.querySelector('.lg-form-tabs'); if (t && t.children[first.tab]) t.children[first.tab].click(); var i = first.row.querySelector('input, textarea, button, [tabindex]'); if (i) i.focus(); }
       return !first;
     }
     function values() { var out = {}; fields(def).forEach(function (f) { if (shown(f, data) && data[f.key] !== undefined) out[f.key] = data[f.key]; }); return out; }
@@ -102,6 +137,7 @@
     if (f.type === 'number' || f.type === 'currency' || f.type === 'rating') { o.type = 'Input.Number'; if (text !== undefined) o.value = Number(v); if (f.type === 'rating') { o.min = 1; o.max = 5; } }
     else if (f.type === 'date') { o.type = 'Input.Date'; o.value = text; } else if (f.type === 'time') { o.type = 'Input.Time'; o.value = text; }
     else if (f.type === 'toggle') { o.type = 'Input.Toggle'; o.title = f.label; o.value = v ? 'true' : 'false'; }
+    else if (f.type === 'person' || f.type === 'people') { o.type = 'Input.ChoiceSet'; o.style = 'filtered'; o.isMultiSelect = f.type === 'people'; o.choices = []; o['choices.data'] = { type: 'Data.Query', dataset: 'graph.microsoft.com/users' }; o.value = Array.isArray(v) ? v.join(',') : text; }
     else if (f.type === 'choice' || f.type === 'multichoice') { o.type = 'Input.ChoiceSet'; o.isMultiSelect = f.type === 'multichoice'; o.choices = (f.options || []).map(function (x) { return { title: x, value: x }; }); o.value = Array.isArray(v) ? v.join(',') : text; }
     else { o.type = 'Input.Text'; o.value = text; if (f.type === 'multiline') o.isMultiline = true; var st = { email: 'Email', phone: 'Tel', url: 'Url' }[f.type]; if (st) o.style = st; }
     return JSON.parse(JSON.stringify(o));
@@ -142,14 +178,24 @@
           else if (n.type === 'FactSet') (n.facts || []).forEach(function (f) { var k = f.title.toLowerCase().replace(/\W+/g, '_'); list.push({ key: k, label: f.title, type: 'text', readOnly: true }); values[k] = f.value; });
           else if (/^Input\./.test(n.type || '')) {
             var t = n.type.slice(6), f = { key: n.id, label: n.label || n.title || n.id, required: !!n.isRequired, type: t === 'Number' ? 'number' : t === 'Date' ? 'date' : t === 'Time' ? 'time' : t === 'Toggle' ? 'toggle' : t === 'ChoiceSet' ? (n.isMultiSelect ? 'multichoice' : 'choice') : n.isMultiline ? 'multiline' : 'text' };
-            if (n.choices) f.options = n.choices.map(function (c) { return c.value; });
-            if (n.value !== undefined) values[f.key] = t === 'Toggle' ? n.value === 'true' : f.type === 'multichoice' ? String(n.value).split(',') : n.value;
+            if (n['choices.data'] && /users/.test(n['choices.data'].dataset)) f.type = n.isMultiSelect ? 'people' : 'person';
+            else if (n.choices) f.options = n.choices.map(function (c) { return c.value; });
+            if (n.value !== undefined) values[f.key] = t === 'Toggle' ? n.value === 'true' : f.type === 'multichoice' || f.type === 'people' ? String(n.value).split(',') : n.value;
             list.push(f);
           }
         });
       })(card.body);
       return { def: { title: title, tabs: [{ sections: [{ fields: list }] }] }, data: values };
     }
+  };
+
+  /* opts: card (Adaptive Card JSON), people, onAction(id, values) */
+  LG.cardView = function (host, opts) {
+    var made = LG.adaptiveCard.toForm(opts.card || {}), actions = (opts.card && opts.card.actions) || [], h = el('div');
+    var form = LG.form(h, { def: made.def, data: made.data, people: opts.people }), foot = el('div', 'lg-review-foot');
+    actions.forEach(function (a, i) { var id = (a.data && a.data.action) || a.title; foot.append(btn('lg-btn' + (i ? '' : ' primary'), a.title, function () { if (a.associatedInputs !== 'none' && !form.validate()) return; if (opts.onAction) opts.onAction(id, a.associatedInputs === 'none' ? {} : form.values()); })); });
+    form.el.append(foot); host.textContent = ''; host.append(h);
+    return { el: form.el, form: form };
   };
 
   /* ----- working with any AI: what to ask it, and reading what comes back ----- */
@@ -183,24 +229,24 @@
     function text(v) { return empty(v) ? 'empty' : Array.isArray(v) ? v.join(', ') : v === true ? 'Yes' : v === false ? 'No' : String(v); }
     fields(def).forEach(function (f) {
       if (!(f.key in p.values) || text(p.values[f.key]) === text(current[f.key])) return;
-      var it = { f: f, value: p.values[f.key] }, row = el('div', 'lg-review-row'), head = el('label', 'lg-review-head'), use = el('input'), c = (p.confidence || {})[f.key];
-      use.type = 'checkbox'; use.checked = c === undefined || c >= 0.6; use.setAttribute('aria-label', 'Use the new ' + f.label);
+      var it = { f: f, value: p.values[f.key] }, row = el('div', 'lg-review-row'), head = el('div', 'lg-review-head'), c = (p.confidence || {})[f.key], use = checkbox('Use the new ' + f.label, c === undefined || c >= 0.6, function (v) { it.on = v; }, true);
+      it.on = c === undefined || c >= 0.6;
       head.append(use, el('b', null, f.label)); if (c !== undefined) head.append(el('span', 'lg-review-conf' + (c < 0.6 ? ' is-low' : ''), (c < 0.6 ? 'Check this \u00b7 ' : '') + Math.round(c * 100) + '%'));
-      row.append(head, el('small', null, 'Now: ' + text(current[f.key])), control(f, it.value, opts.people || [], false, function (v) { it.value = v; use.checked = true; }));
+      row.append(head, el('small', null, 'Now: ' + text(current[f.key])), control(f, it.value, opts.people || [], false, function (v) { it.value = v; it.on = true; use.set(true); }));
       if ((p.evidence || {})[f.key]) row.append(el('blockquote', null, p.evidence[f.key]));
-      it.use = use; items.push(it); box.append(row);
+      items.push(it); box.append(row);
     });
     function finish(msg) { done = true; box.querySelectorAll('input, select, textarea, button').forEach(function (x) { x.disabled = true; }); status.textContent = msg; }
-    var ok = btn('lg-form-go', 'Approve', function () {
+    var ok = btn('lg-btn primary lg-form-go', 'Approve', function () {
       if (done) return;
       var values = JSON.parse(JSON.stringify(current)), changes = {};
-      items.forEach(function (it) { if (it.use.checked) { values[it.f.key] = it.value; changes[it.f.key] = it.value; } });
+      items.forEach(function (it) { if (it.on) { values[it.f.key] = it.value; changes[it.f.key] = it.value; } });
       var bad = fields(def).map(function (f) { return shown(f, values) ? check(f, values) : ''; }).filter(Boolean);
       if (bad.length) { status.textContent = bad.join('. '); return; }
       ok.disabled = true; status.textContent = 'Saving\u2026';
       Promise.resolve(opts.onApprove && opts.onApprove(values, changes)).then(function () { finish('Approved. ' + Object.keys(changes).length + ' field(s) written.'); }, function (e) { ok.disabled = false; status.textContent = 'Not saved: ' + e.message; });
     });
-    var no = btn('lg-form-no', 'Reject', function () { if (done) return; finish('Rejected. Nothing was written.'); if (opts.onReject) opts.onReject(); });
+    var no = btn('lg-btn lg-form-no', 'Reject', function () { if (done) return; finish('Rejected. Nothing was written.'); if (opts.onReject) opts.onReject(); });
     if (!items.length) { box.append(el('p', null, 'There is nothing new to approve.')); ok.disabled = true; }
     foot.append(ok, no); box.append(foot, status); host.textContent = ''; host.append(box);
     return { el: box };
@@ -217,7 +263,8 @@
       [['form', 'Form'], ['card', 'Adaptive Card'], ['def', 'Definition']].forEach(function (v) { var b = btn(null, v[1], function () { view = v[0]; preview(); }); b.setAttribute('aria-selected', String(view === v[0])); seg.append(b); });
       stage.textContent = '';
       if (view === 'form') { var h = el('div'); stage.append(h); form = LG.form(h, { def: def, people: opts.people }); }
-      else { var t = el('textarea', 'lg-builder-json'); t.rows = 22; t.value = JSON.stringify(view === 'card' ? LG.adaptiveCard.from(def) : def, null, 2); t.setAttribute('aria-label', view === 'card' ? 'Adaptive Card JSON' : 'Form definition'); t.readOnly = view === 'card'; t.addEventListener('change', function () { try { var d = JSON.parse(t.value); if (!d || !(d.tabs || d.sections)) throw 0; def = d; draw(); if (opts.onChange) opts.onChange(def); } catch (x) { t.setCustomValidity('Not a form definition'); t.reportValidity(); } }); t.addEventListener('input', function () { t.setCustomValidity(''); }); stage.append(t); }
+      else { if (view === 'card') { var cv = el('div'); stage.append(cv); LG.cardView(cv, { card: LG.adaptiveCard.from(def), people: opts.people }); }
+        var t = el('textarea', 'lg-builder-json'); t.rows = 22; t.value = JSON.stringify(view === 'card' ? LG.adaptiveCard.from(def) : def, null, 2); t.setAttribute('aria-label', view === 'card' ? 'Adaptive Card JSON' : 'Form definition'); t.readOnly = view === 'card'; t.addEventListener('change', function () { try { var d = JSON.parse(t.value); if (!d || !(d.tabs || d.sections)) throw 0; def = d; draw(); if (opts.onChange) opts.onChange(def); } catch (x) { t.setCustomValidity('Not a form definition'); t.reportValidity(); } }); t.addEventListener('input', function () { t.setCustomValidity(''); }); stage.append(t); }
     }
     function changed() { draw(); if (opts.onChange) opts.onChange(def); }
     function named(label, value, set) { var i = el('input'); i.value = value || ''; i.setAttribute('aria-label', label); i.placeholder = label; i.addEventListener('change', function () { set(i.value); changed(); }); return i; }
@@ -235,7 +282,7 @@
             var row = el('div', 'lg-builder-row is-field'), type = el('select'); type.setAttribute('aria-label', 'Field type'); TYPES.concat('divider').forEach(function (x) { var o = el('option', null, x); o.value = x; type.append(o); }); type.value = f.type; type.addEventListener('change', function () { f.type = type.value; if (/choice/.test(f.type) && !f.options) f.options = ['One', 'Two']; if (f.type === 'divider') { delete f.key; delete f.label; } else { f.key = f.key || key(); f.label = f.label || 'New field'; } changed(); });
             if (f.type !== 'divider') row.append(named('Field label', f.label, function (v) { f.label = v; }));
             row.append(type, tools(s.fields, fi));
-            if (f.type !== 'divider') { var req = el('label', 'lg-builder-req'), c = el('input'); c.type = 'checkbox'; c.checked = !!f.required; c.addEventListener('change', function () { f.required = c.checked; changed(); }); req.append(c, el('span', null, 'Required')); row.append(req); }
+            if (f.type !== 'divider') { row.append(checkbox('Required', f.required, function (v) { f.required = v; changed(); })); }
             if (/choice/.test(f.type)) row.append(named('Choices, comma separated', (f.options || []).join(', '), function (v) { f.options = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }));
             side.append(row);
           });
