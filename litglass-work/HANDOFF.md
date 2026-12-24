@@ -9,6 +9,8 @@ Seen in the owner's screenshot of the Projects data table and Graph explorer:
 - The settings (gear/sliders) button overlaps the "..." button at the top right of the Projects table.
 - The table has a bright white bottom edge and pale scrollbars.
 
+- On mobile the galaxy (dark) background gradient seems to shine through the components, and they look different from desktop. Surfaces should stay readable and match desktop. Check at phone width in the dark theme, and confirm on a real phone, not only emulation.
+
 Causes are not yet diagnosed.
 
 ## Where things are
