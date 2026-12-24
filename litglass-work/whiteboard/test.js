@@ -93,5 +93,5 @@ const col=()=>pg.evaluate(()=>W.data().items[0].colour);const wheel=await col();
 const fav=await pg.locator('#cb .lg-wb-ctx .is-fav').count(),stored=await pg.evaluate(()=>localStorage.getItem('lg-wb-favourites'));
 await pg.click('#cb .lg-wb-picker [aria-label="Swatches view"]');await pg.locator('#cb .lg-wb-grid .lg-fc-swatch').nth(3).click();const sw=await col();await pg.click('#cb .lg-wb-ctx .is-fav');const back=await col();
 await pg.screenshot({path:'u1.png'});await pg.evaluate(()=>{const h=document.getElementById('cb');h.remove()});
-const good=before.bar===122&&after.bar===122&&before.cvTop===after.cvTop&&after.above&&/^#[0-9a-f]{6}$/.test(wheel)&&fav===1&&stored.includes(wheel)&&sw!==wheel&&back===wheel;console.log((good?'PASS':'FAIL')+' command bar and picker '+JSON.stringify({before,after,wheel,fav,sw,back}));if(!good)process.exitCode=1}
+const good=before.bar===0&&after.bar===122&&before.cvTop===after.cvTop&&after.above&&/^#[0-9a-f]{6}$/.test(wheel)&&fav===1&&stored.includes(wheel)&&sw!==wheel&&back===wheel;console.log((good?'PASS':'FAIL')+' command bar and picker '+JSON.stringify({before,after,wheel,fav,sw,back}));if(!good)process.exitCode=1}
 console.log('fails',fails);await b.close();process.exit(0)}

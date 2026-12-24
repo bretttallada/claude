@@ -124,3 +124,5 @@
 /* squircles everywhere; only the colour wheel stays round */
 .lg-wb :is(.lg-mm-btn, .lg-wb-tool, .lg-wb-name, .lg-wb-rail, .lg-wb-ctx, .lg-wb-picker, .lg-mm-cv, .lg-mm-zoom, .lg-mm-panel, .lg-wb-item.is-note, .lg-wb-item.is-table, .lg-wb-item.is-frame) { corner-shape: squircle !important; }
 .lg-wb .lg-mm-btn { border-radius: 14px; }
+/* never taller than the screen can show with its bar */
+.lg-wb .lg-mm-cv { height: min(var(--lg-wb-h, 540px), 62vh); }

@@ -92,7 +92,7 @@ for name,n,sub_,height in NEW:
     m=m.replace(a,a+',\n    '+json.dumps({"name":name,"group":"Data","summary":sub_+'.'}))
     a='"components/Sheet/preview.html"'; i=m.index(a); ind=m[m.rfind('\n',0,i)+1:i]; m=m.replace(a,a+',\n'+ind+'"components/'+name+'/preview.html"',1)
     d[name]=(s/(n+'.md')).read_text()
-h=re.sub(r'\?v=202612240\d+','?v=20261225210000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
+h=re.sub(r'\?v=202612240\d+','?v=20261226020000',h); wr('index.html',h); json.loads(m); wr('manifest.json',m)
 raw=rd('docs.json'); wr('docs.json', json.dumps(d,ensure_ascii=False,indent=(2 if raw.startswith('{\n') else None),separators=None if raw.startswith('{\n') else (',',':'))+('\n' if raw.endswith('\n') else ''))
 
 # badge colour shows with or without the glass effect; the player's keys stay inside their own space
@@ -160,3 +160,13 @@ for f in glob.glob('wb/components/*/preview.html'):
     t=open(f).read()
     if re.search(r'corner-shape:\s*squircle',t):
         open(f,'w').write(re.sub(r'corner-shape:\s*squircle',"corner-shape:var(--lg-cs,superellipse(1.585))",t))
+
+wr('components/bundle.js',rd('components/bundle.js')+open('touch.js').read())
+
+# the glow stays, at about two thirds: inner tint alphas and mix amounts only, worked from the original tokens each time
+tk=subprocess.run(['git','-C','wb','show','HEAD:tokens.css'],check=True,capture_output=True,text=True).stdout
+def soften(m):
+    line=m.group(0)
+    line=re.sub(r'#(ffdfae|ffba75)([0-9a-f]{2})',lambda x:'#'+x.group(1)+'%02x'%round(int(x.group(2),16)*.62),line)
+    return re.sub(r'(var\(--spectrum-(?:cyan|magenta)\)) (\d+)%',lambda x:'%s %d%%'%(x.group(1),round(int(x.group(2))*.62)),line)
+wr('tokens.css',re.sub(r'--glass-glow(?:-warm)?:[^;]*;',soften,tk))

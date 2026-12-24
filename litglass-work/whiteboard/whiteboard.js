@@ -504,9 +504,26 @@
       var last = secs.get('Arrange'); if (last) { secs.delete('Arrange'); secs.set('Arrange', last); }
       secs.forEach(function (kids, name) { var sec = el('div', 'lg-rb-sec'), tools = el('div', 'lg-rb-tools'); kids.forEach(function (k) { tools.append(k); }); sec.append(tools, el('small', null, name)); ctx.append(sec); });
     }
+    /* the ribbon comes and goes without moving the drawing: the page scrolls by its height, so the board stays where it is and everything above moves up. It waits for a finger or mouse to lift, so nothing shifts mid-drag. */
+    var held = false, late = false;
+    function lift() { if (!held) return; held = false; if (late) { late = false; options(); } }
+    cv.addEventListener('pointerdown', function () { held = true; }, true);
+    window.addEventListener('pointerup', function () { setTimeout(lift, 0); }, true); window.addEventListener('pointercancel', function () { setTimeout(lift, 0); }, true);
+    function still(fn) {
+      var shown = cv.getClientRects().length, top = cv.getBoundingClientRect().top;
+      fn();
+      var d = shown ? cv.getBoundingClientRect().top - top : 0; if (!d) return;
+      var sc = rootEl.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      var page = !sc; sc = sc || document.scrollingElement; /* on a page too short to scroll, make just enough room */
+      var room = page ? document.documentElement : sc.lastElementChild;
+      if (d > 0 && page) room.style.minHeight = (sc.scrollTop + sc.clientHeight + d) + 'px';
+      sc.scrollBy({ top: d, behavior: 'instant' });
+      if (d < 0 && page) room.style.minHeight = '';
+    }
     function options() {
+      if (held && ctx.hidden) { late = true; return; }
       var f = ctx.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-      build();
+      still(build);
       if (f == null || ctx.contains(document.activeElement)) return;
       var again = !ctx.hidden && ctx.querySelector('[aria-label="' + CSS.escape(f) + '"]');
       (again || cv).focus({ preventScroll: true });
@@ -516,7 +533,7 @@
       var list = chosen(), has = list.length > 0;
       var kind = has ? null : tool;
       ctx.hidden = readOnly; colourFor = null;
-      if (readOnly || editing || (!has && !defaults[kind])) { picker2.hidden = true; if (!readOnly) ctx.append(el('span', 'lg-wb-hint', editing ? 'Typing. Click outside or press Escape to finish.' : 'Select something, or pick a drawing tool, to see its settings here.')); return; }
+      if (readOnly || editing || (!has && !defaults[kind])) { picker2.hidden = true; ctx.hidden = true; return; }
       var types = has ? list.map(function (n) { return n.type === 'rect' || n.type === 'ellipse' || n.type === 'diamond' || n.type === 'triangle' ? 'shape' : n.type; }) : [kind];
       function some() { var a = arguments; return types.some(function (t) { return [].indexOf.call(a, t) >= 0; }); }
       function value(k) { if (!has) return k === 'colour' ? defaults[kind].colour || '' : defaults[kind][k]; return k === 'colour' ? list[0].colour : style(list[0].style)[k]; }

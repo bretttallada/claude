@@ -9,3 +9,9 @@
 /* ---- dropdowns and pickers are solid enough to read; set on the settings page ---- */
 :root { --lg-pop-opacity: 98%; }
 .lg-listbox, .lg-pk-pop, .lg-dp-panel, .lg-menu, .lg-cmd-pop, .lg-ctx, .lg-dt-mlist, .lg-gx-scn .lg-listbox { background: color-mix(in srgb, var(--surface, #fff) var(--lg-pop-opacity, 98%), transparent) !important; }
+/* ---- touch: no tap flash or selected-text pill on controls ---- */
+html { -webkit-tap-highlight-color: transparent; }
+:is(button, [role="button"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], summary, label, .lg-seg, .lg-tabs, .lg-btn, .lg-mm-btn) { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html[data-lit-touch] :focus:not(input, textarea, [contenteditable="true"], [aria-invalid="true"]) { outline: none !important; }
+/* ---- quiet scrollbars: never a white strip on a dark panel ---- */
+html, .lg-root, .lg-stage { scrollbar-color: color-mix(in srgb, var(--foreground, #888) 28%, transparent) transparent; }

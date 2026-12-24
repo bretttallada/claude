@@ -13,6 +13,10 @@ Seen in the owner's screenshot of the Projects data table and Graph explorer:
 
 Causes are not yet diagnosed.
 
+Done since (2026-12-26 build): whiteboard settings ribbon is hidden until something is selected and the page scrolls so the drawing stays put; no tap flash, sticky hover or focus ring after touch; glow about a third softer (owner likes the glow); scrollbars dimmed.
+Still open from a later screenshot: a square-cornered "Sample data" badge above the Equipment table, and the owner says that panel looks very different from others (warm orange rim against purple elsewhere).
+Owner also says the whiteboard needs a lot more revision; ask what.
+
 ## Where things are
 - Repo bretttallada/claude, branch `claude/lucid-franklin-uphehi`, sources in `litglass-work/whiteboard/`.
 - Artifact "Litquid Glass": https://claude.ai/artifact/BKJpte9pPiSPgjGaPxU7qD (private). Version at handoff: 1798065067-70e8. Say "updated", not "published".
