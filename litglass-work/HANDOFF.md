@@ -1,6 +1,15 @@
 # Litquid Glass handoff (2026-12-24)
 
-## Start here: consistency pass
+## Read first: the owner is disappointed, everything looks flat
+After the latest builds (artifact 1798087582-aaa3, commit 9ee4088) the owner says everything looks much flatter. Restore depth before anything else. Not diagnosed; likely suspects, all recent:
+- Glow cut to 62% (the block at the end of `patch.py` that rewrites `tokens.css`). The owner likes the glow and had only said it "could maybe be more subtle". Undo this first: publish the previous `tokens.css` (the original, without that block).
+- `shape.css` forces dropdowns, pickers and menus to a 98% solid fill with `!important`, which hides their glass.
+- Form sections are flat grey fills (`form.css`), not glass.
+- `is-calm` stages lower the lighting on the graph and chart previews.
+Compare against artifact version 1798016896-c110 or earlier, side by side in dark theme, and show the owner before and after.
+Build version is now 1798087582-aaa3 (supersedes the one listed below).
+
+## Then: consistency pass
 In dark theme, compare every component with the core glass controls (container, corners, opacity, lighting), list the differences, then fix them in one pass.
 
 Seen in the owner's screenshot of the Projects data table and Graph explorer:
